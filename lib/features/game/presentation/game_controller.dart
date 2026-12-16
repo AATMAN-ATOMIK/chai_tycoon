@@ -1,0 +1,171 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/constants/app_constants.dart';
+import '../../../core/providers/clock_provider.dart';
+import '../../../core/providers/service_providers.dart';
+import '../../upgrades/domain/upgrade_definition.dart';
+import '../data/game_save_repository.dart';
+import '../domain/game_engine.dart';
+import '../domain/game_state.dart';
+import 'combo_provider.dart';
+
+final gameSaveRepositoryProvider = Provider<GameSaveRepository>(
+  (ref) => GameSaveRepository(ref.watch(storageServiceProvider)),
+);
+
+/// Overridden in `bootstrap.dart` (or tests) with preloaded save state.
+final initialGameStateProvider = Provider<GameState?>((ref) => null);
+
+/// Single mutator for [GameState]. Runs the 10 Hz simulation tick and 10s autosave.
+final gameControllerProvider = NotifierProvider<GameController, GameState>(
+  GameController.new,
+);
+
+final class GameController extends Notifier<GameState> {
+  Timer? _tickTimer;
+  Timer? _autosaveTimer;
+  late DateTime _lastTickAt;
+
+  @override
+  GameState build() {
+    final clock = ref.read(clockProvider);
+    final initial = ref.read(initialGameStateProvider);
+    _lastTickAt = clock.now();
+
+    _tickTimer = Timer.periodic(AppConstants.tickDuration, (_) => tickNow());
+    _autosaveTimer = Timer.periodic(
+      AppConstants.autosaveInterval,
+      (_) => unawaited(saveNow()),
+    );
+
+    ref.onDispose(() {
+      _tickTimer?.cancel();
+      _autosaveTimer?.cancel();
+    });
+
+    return initial ?? GameState.initial(now: _lastTickAt);
+  }
+
+  /// Advances simulation using elapsed time from the injectable [Clock].
+  void tickNow() {
+    final now = ref.read(clockProvider).now();
+    final elapsedMs = now.difference(_lastTickAt).inMilliseconds;
+    _lastTickAt = now;
+    if (elapsedMs <= 0) return;
+
+    // Clamp single-tick delta so debugger pauses don't duplicate offline earnings.
+    final dtSeconds = (elapsedMs / 1000.0).clamp(0.0, 1.0);
+    final next = GameEngine.tick(state, dtSeconds: dtSeconds, now: now);
+    if (!identical(next, state) && next != state) {
+      state = next;
+    }
+  }
+
+  void tap() {
+    final now = ref.read(clockProvider).now();
+    final combo = ref.read(comboProvider.notifier).registerTap();
+    state = GameEngine.tap(state, now: now, combo: combo);
+    unawaited(ref.read(audioServiceProvider).playTap());
+    unawaited(ref.read(hapticsServiceProvider).lightImpact());
+  }
+
+  bool buyUpgrade(String upgradeId, {BuyMode mode = BuyMode.x1}) {
+    final next = GameEngine.buyUpgrade(
+      state,
+      upgradeId: upgradeId,
+      mode: mode,
+    );
+    if (next == state) return false;
+
+    state = next;
+    unawaited(ref.read(audioServiceProvider).playUpgrade());
+    unawaited(ref.read(hapticsServiceProvider).mediumImpact());
+    unawaited(
+      ref.read(analyticsServiceProvider).logEvent(
+        'upgrade_bought',
+        {'upgrade_id': upgradeId, 'mode': mode.name},
+      ),
+    );
+    return true;
+  }
+
+  Future<bool> activateAdBoost() async {
+    final rewarded = await ref.read(adsServiceProvider).showRewardedAd();
+    if (!rewarded) return false;
+
+    final now = ref.read(clockProvider).now();
+    state = GameEngine.activateAdBoost(state, now: now);
+    unawaited(
+      ref.read(analyticsServiceProvider).logEvent('ad_boost_activated'),
+    );
+    await saveNow();
+    return true;
+  }
+
+  Future<bool> claimInstantCash() async {
+    final rewarded = await ref.read(adsServiceProvider).showRewardedAd();
+    if (!rewarded) return false;
+
+    final now = ref.read(clockProvider).now();
+    final next = GameEngine.grantInstantCash(state, now: now);
+    if (next == state) return false;
+
+    state = next;
+    unawaited(ref.read(audioServiceProvider).playCoin());
+    unawaited(
+      ref.read(analyticsServiceProvider).logEvent('instant_cash_claimed'),
+    );
+    await saveNow();
+    return true;
+  }
+
+  Future<bool> purchasePro() async {
+    final ok = await ref.read(purchaseServiceProvider).purchasePro();
+    if (!ok) return false;
+
+    state = GameEngine.unlockPro(state);
+    unawaited(ref.read(analyticsServiceProvider).logEvent('pro_unlocked'));
+    await saveNow();
+    return true;
+  }
+
+  bool performFranchise() {
+    final now = ref.read(clockProvider).now();
+    final next = GameEngine.performFranchise(state, now: now);
+    if (next == state) return false;
+
+    ref.read(comboProvider.notifier).reset();
+    state = next;
+    unawaited(ref.read(analyticsServiceProvider).logEvent('franchise_reset'));
+    unawaited(saveNow());
+    return true;
+  }
+
+  bool buyFranchisePerk(String perkId) {
+    final next = GameEngine.buyFranchisePerk(state, perkId: perkId);
+    if (next == state) return false;
+    state = next;
+    return true;
+  }
+
+  bool claimAchievement(String achievementId) {
+    final next = GameEngine.claimAchievement(
+      state,
+      achievementId: achievementId,
+    );
+    if (next == state) return false;
+
+    state = next;
+    unawaited(ref.read(audioServiceProvider).playCoin());
+    return true;
+  }
+
+  Future<void> saveNow() async {
+    final now = ref.read(clockProvider).now();
+    final stamped = state.copyWith(lastSavedAt: now);
+    state = stamped;
+    await ref.read(gameSaveRepositoryProvider).save(stamped);
+  }
+}
