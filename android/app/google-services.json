@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "981379280876",
+    "project_id": "chai-empire-d213e",
+    "storage_bucket": "chai-empire-d213e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:981379280876:android:f771cf8bf8e32e57931ac9",
+        "android_client_info": {
+          "package_name": "com.binaryblossom.chai_tycoon"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDP2CA_PvdBXoFrSCVkGDUrLZSJz5Go1RU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
