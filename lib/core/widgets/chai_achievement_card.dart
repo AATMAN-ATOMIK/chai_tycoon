@@ -160,31 +160,34 @@ class ChaiAchievementCard extends StatelessWidget {
               borderRadius: 10,
               shadowDepth: 2,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Claim',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.deepBrown,
-                    ),
-                  ),
-                  if (rewardText != null) ...[
-                    const SizedBox(width: 6),
-                    const ChaiGoldCoinIcon(size: 13),
-                    const SizedBox(width: 3),
-                    Text(
-                      rewardText!,
-                      style: const TextStyle(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Claim',
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                         color: AppColors.deepBrown,
                       ),
                     ),
+                    if (rewardText != null) ...[
+                      const SizedBox(width: 6),
+                      const ChaiGoldCoinIcon(size: 13),
+                      const SizedBox(width: 3),
+                      Text(
+                        rewardText!,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.deepBrown,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
         ],

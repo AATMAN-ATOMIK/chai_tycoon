@@ -3,13 +3,15 @@ import 'package:chai_tycoon/core/providers/clock_provider.dart';
 import 'package:chai_tycoon/core/providers/service_providers.dart';
 import 'package:chai_tycoon/core/services/storage/memory_storage_service.dart';
 import 'package:chai_tycoon/core/utils/clock.dart';
+import 'package:chai_tycoon/features/game/domain/offline_calculator.dart';
+import 'package:chai_tycoon/features/game/presentation/game_providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'ChaiEmpireApp renders Main Game / Stall UI, handles taps, and switches tabs',
+    'ChaiEmpireApp renders all Paper UIs, handles interactions, and switches tabs',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -53,8 +55,12 @@ void main() {
       // Opening Boosts & Shop from the rewarded ad banner.
       await tester.tap(find.text('Watch Ad: 2x Earnings for 10 min'));
       await tester.pumpAndSettle();
-      expect(find.text('Boosts & Shop'), findsOneWidget);
-      await tester.tapAt(const Offset(10, 10));
+      expect(find.text('BOOSTS & SHOP'), findsOneWidget);
+      expect(find.text('2x Earnings - 10 min'), findsOneWidget);
+      expect(find.text('Instant Cash'), findsOneWidget);
+      expect(find.text('Chai Empire Pro'), findsOneWidget);
+      expect(find.text('Restore purchases'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
 
       // Opening Settings from the HUD settings icon button.
@@ -84,7 +90,7 @@ void main() {
       await tester.tap(find.text('Tap Power'));
       await tester.pumpAndSettle();
 
-      // Switch back to Stall tab, earn 15 coins, then buy Better Stove.
+      // Switch back to Stall tab, earn >= 15 coins, then buy Better Stove.
       await tester.tap(find.text('Stall'));
       await tester.pumpAndSettle();
       for (var i = 0; i < 15; i++) {
@@ -99,19 +105,58 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Lv. 1'), findsOneWidget);
 
+      // Franchise tab UI
       await tester.tap(find.text('Franchise'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Expand globally for permanent multiplier points & perks.'),
-        findsOneWidget,
-      );
+      expect(find.text('Open a Franchise'), findsOneWidget);
+      expect(find.text('OPEN FRANCHISE'), findsOneWidget);
+      expect(find.text('FRANCHISE PERKS'), findsOneWidget);
+      expect(find.text('Golden Kettle'), findsOneWidget);
+      expect(find.text('Quick Start'), findsOneWidget);
 
+      // Awards tab UI
       await tester.tap(find.text('Awards'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('10 milestone achievements with coin rewards.'),
-        findsOneWidget,
+      expect(find.text('0 / 10 unlocked'), findsOneWidget);
+      expect(find.text('First Cutting'), findsOneWidget);
+      expect(find.text('Kettle Rhythm'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Welcome Back modal renders offline earnings on startup and dismisses on Claim',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const offlineResult = OfflineEarningsResult(
+        awayDuration: Duration(hours: 5, minutes: 12),
+        cappedDuration: Duration(hours: 5, minutes: 12),
+        earnedCoins: 2400000,
+        shouldShowDialog: true,
       );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clockProvider.overrideWithValue(FakeClock()),
+            storageServiceProvider.overrideWithValue(MemoryStorageService()),
+            initialOfflineEarningsProvider.overrideWithValue(offlineResult),
+          ],
+          child: const ChaiEmpireApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome Back!'), findsOneWidget);
+      expect(find.text('Away for 5h 12m'), findsOneWidget);
+      expect(find.text('+ 2.4M'), findsOneWidget);
+      expect(find.text('Watch Ad - Claim 2x (4.8M)'), findsOneWidget);
+      expect(find.text('Claim 2.4M'), findsOneWidget);
+
+      await tester.tap(find.text('Claim 2.4M'));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome Back!'), findsNothing);
     },
   );
 }

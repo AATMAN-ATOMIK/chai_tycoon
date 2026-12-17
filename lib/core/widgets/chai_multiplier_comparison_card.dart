@@ -58,8 +58,8 @@ class ChaiMultiplierComparisonCard extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Container(
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          constraints: const BoxConstraints(minHeight: 32),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.floatingRewardBg,
             borderRadius: BorderRadius.circular(12),
@@ -86,20 +86,27 @@ class ChaiMultiplierComparisonCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                'Franchise Points you will earn: ',
-                style: textTheme.labelSmall?.copyWith(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.deepBrown,
-                ),
-              ),
-              Text(
-                fpEarnedText,
-                style: textTheme.titleMedium?.copyWith(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.deepBrown,
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    text: 'Franchise Points you will earn: ',
+                    style: textTheme.labelSmall?.copyWith(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.deepBrown,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: fpEarnedText,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.deepBrown,
+                        ),
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
                 ),
               ),
             ],

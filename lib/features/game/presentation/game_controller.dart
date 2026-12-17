@@ -127,6 +127,35 @@ final class GameController extends Notifier<GameState> {
     return true;
   }
 
+  Future<bool> restorePurchases() async {
+    final restored = await ref.read(purchaseServiceProvider).restorePurchases();
+    if (!restored) return false;
+
+    state = GameEngine.unlockPro(state);
+    unawaited(ref.read(analyticsServiceProvider).logEvent('pro_restored'));
+    await saveNow();
+    return true;
+  }
+
+  Future<bool> claimDoubleOfflineBonus(double bonusCoins) async {
+    if (bonusCoins <= 0) return false;
+    final rewarded = await ref.read(adsServiceProvider).showRewardedAd();
+    if (!rewarded) return false;
+
+    final now = ref.read(clockProvider).now();
+    state = GameEngine.applyOfflineEarnings(
+      state,
+      earnedCoins: bonusCoins,
+      now: now,
+    );
+    unawaited(ref.read(audioServiceProvider).playCoin());
+    unawaited(
+      ref.read(analyticsServiceProvider).logEvent('offline_2x_claimed'),
+    );
+    await saveNow();
+    return true;
+  }
+
   bool performFranchise() {
     final now = ref.read(clockProvider).now();
     final next = GameEngine.performFranchise(state, now: now);
