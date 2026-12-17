@@ -71,7 +71,7 @@ class ChaiSegmentedControl<T> extends StatelessWidget {
         curve: Curves.easeOut,
         padding: isCategory
             ? EdgeInsets.zero
-            : const EdgeInsets.symmetric(horizontal: 12),
+            : const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: isSelected
               ? (isCategory
