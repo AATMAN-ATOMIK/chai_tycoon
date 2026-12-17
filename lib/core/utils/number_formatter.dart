@@ -12,10 +12,7 @@ abstract final class NumberFormatter {
   /// Formats [value] for coin displays.
   ///
   /// Values below 1,000 are shown as whole numbers unless [decimalsBelowThousand] > 0.
-  static String format(
-    double value, {
-    int decimalsBelowThousand = 0,
-  }) {
+  static String format(double value, {int decimalsBelowThousand = 0}) {
     if (value.isNaN || value.isInfinite) {
       return '0';
     }

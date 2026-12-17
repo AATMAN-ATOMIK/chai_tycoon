@@ -5,10 +5,7 @@ import 'chai_preview.dart';
 
 /// Golden folded ribbon banner used at the top of the Welcome Back modal.
 class ChaiRibbonHeader extends StatelessWidget {
-  const ChaiRibbonHeader({
-    required this.title,
-    super.key,
-  });
+  const ChaiRibbonHeader({required this.title, super.key});
 
   final String title;
 
@@ -135,6 +132,5 @@ class _RibbonTailPainter extends CustomPainter {
 }
 
 @ChaiPreview(name: 'Welcome Back Ribbon Header', group: 'Modals & Sheets')
-Widget chaiRibbonHeaderPreview() => const ChaiRibbonHeader(
-      title: 'Welcome Back!',
-    );
+Widget chaiRibbonHeaderPreview() =>
+    const ChaiRibbonHeader(title: 'Welcome Back!');

@@ -5,10 +5,7 @@ import 'chai_preview.dart';
 
 /// Floating sparkle reward pill (`+25`) displayed around the chai stall on tap.
 class ChaiFloatingRewardPill extends StatelessWidget {
-  const ChaiFloatingRewardPill({
-    required this.amountText,
-    super.key,
-  });
+  const ChaiFloatingRewardPill({required this.amountText, super.key});
 
   final String amountText;
 
@@ -21,10 +18,7 @@ class ChaiFloatingRewardPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.floatingRewardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.floatingRewardBorder,
-          width: 1.5,
-        ),
+        border: Border.all(color: AppColors.floatingRewardBorder, width: 1.5),
         boxShadow: const [
           BoxShadow(
             color: Color(0x248C5019),
@@ -36,11 +30,7 @@ class ChaiFloatingRewardPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.auto_awesome,
-            size: 12,
-            color: Color(0xFFE39A25),
-          ),
+          const Icon(Icons.auto_awesome, size: 12, color: Color(0xFFE39A25)),
           const SizedBox(width: 4),
           Text(
             amountText,
@@ -58,6 +48,5 @@ class ChaiFloatingRewardPill extends StatelessWidget {
 }
 
 @ChaiPreview(name: 'Floating Brew Reward Pill', group: 'Icons & Badges')
-Widget chaiFloatingRewardPillPreview() => const ChaiFloatingRewardPill(
-      amountText: '+25',
-    );
+Widget chaiFloatingRewardPillPreview() =>
+    const ChaiFloatingRewardPill(amountText: '+25');

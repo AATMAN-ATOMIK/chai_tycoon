@@ -31,8 +31,9 @@ abstract final class OfflineCalculator {
   }) {
     final safeNow = now.toUtc();
     final safeSaved = lastSavedAt.toUtc();
-    final rawAway =
-        safeNow.isAfter(safeSaved) ? safeNow.difference(safeSaved) : Duration.zero;
+    final rawAway = safeNow.isAfter(safeSaved)
+        ? safeNow.difference(safeSaved)
+        : Duration.zero;
 
     final capped = rawAway > maxDuration ? maxDuration : rawAway;
     final safeCps = (cps.isNaN || cps.isInfinite || cps < 0) ? 0.0 : cps;

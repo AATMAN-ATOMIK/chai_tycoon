@@ -53,10 +53,5 @@ Future<void> bootstrap() async {
     ),
   ];
 
-  runApp(
-    ProviderScope(
-      overrides: overrides,
-      child: const ChaiEmpireApp(),
-    ),
-  );
+  runApp(ProviderScope(overrides: overrides, child: const ChaiEmpireApp()));
 }

@@ -54,10 +54,7 @@ class ChaiScreenHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: 12),
-          trailing!,
-        ],
+        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
       ],
     );
   }
@@ -65,18 +62,18 @@ class ChaiScreenHeader extends StatelessWidget {
 
 @ChaiPreview(name: 'Upgrades Header', group: 'HUD & Headers')
 Widget chaiScreenHeaderUpgradesPreview() => const SizedBox(
-      width: 340,
-      child: ChaiScreenHeader(
-        title: 'Upgrades',
-        trailing: ChaiCoinBalancePill(balanceText: '12.4M', compact: true),
-      ),
-    );
+  width: 340,
+  child: ChaiScreenHeader(
+    title: 'Upgrades',
+    trailing: ChaiCoinBalancePill(balanceText: '12.4M', compact: true),
+  ),
+);
 
 @ChaiPreview(name: 'Franchise Header', group: 'HUD & Headers')
 Widget chaiScreenHeaderFranchisePreview() => const SizedBox(
-      width: 340,
-      child: ChaiScreenHeader(
-        title: 'Open a Franchise',
-        trailing: ChaiCoinBalancePill(balanceText: '35.0M', compact: true),
-      ),
-    );
+  width: 340,
+  child: ChaiScreenHeader(
+    title: 'Open a Franchise',
+    trailing: ChaiCoinBalancePill(balanceText: '35.0M', compact: true),
+  ),
+);

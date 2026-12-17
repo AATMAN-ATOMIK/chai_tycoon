@@ -37,9 +37,7 @@ abstract final class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: AppColors.chaiBrown.withValues(alpha: 0.18),
-          ),
+          side: BorderSide(color: AppColors.chaiBrown.withValues(alpha: 0.18)),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(

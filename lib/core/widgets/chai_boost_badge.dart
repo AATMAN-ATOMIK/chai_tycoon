@@ -31,10 +31,7 @@ class ChaiBoostBadge extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: AppColors.purpleLightBorder,
-              width: 1.5,
-            ),
+            border: Border.all(color: AppColors.purpleLightBorder, width: 1.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -115,7 +112,5 @@ class _LightningPainter extends CustomPainter {
 }
 
 @ChaiPreview(name: 'Active 2x Boost Badge', group: 'HUD & Headers')
-Widget chaiBoostBadgePreview() => const ChaiBoostBadge(
-      multiplierText: '2x',
-      countdownText: '09:42',
-    );
+Widget chaiBoostBadgePreview() =>
+    const ChaiBoostBadge(multiplierText: '2x', countdownText: '09:42');

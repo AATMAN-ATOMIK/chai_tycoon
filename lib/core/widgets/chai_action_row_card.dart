@@ -97,7 +97,8 @@ class ChaiActionRowCard extends StatelessWidget {
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      if (levelLabel != null) ChaiLevelBadge(label: levelLabel!),
+                      if (levelLabel != null)
+                        ChaiLevelBadge(label: levelLabel!),
                       if (effectText != null)
                         Text(
                           effectText!,
@@ -112,11 +113,7 @@ class ChaiActionRowCard extends StatelessWidget {
                 ],
                 if (chips.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: chips,
-                  ),
+                  Wrap(spacing: 6, runSpacing: 4, children: chips),
                 ],
               ],
             ),
@@ -134,10 +131,7 @@ class ChaiActionRowCard extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: card,
-        ),
+        Padding(padding: const EdgeInsets.only(top: 10), child: card),
         Positioned(
           top: 0,
           left: 14,

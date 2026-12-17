@@ -35,23 +35,25 @@ class ChaiIconTile extends StatelessWidget {
 
 @ChaiPreview(name: 'Icon Tiles', group: 'Cards')
 Widget chaiIconTilePreview() => const Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ChaiIconTile(
-          backgroundColor: AppColors.peachTile,
-          child: Icon(Icons.local_fire_department_rounded,
-              color: AppColors.deepBrown, size: 30),
-        ),
-        SizedBox(width: 10),
-        ChaiIconTile(
-          backgroundColor: Color(0xFFDFF0E3),
-          child: Icon(Icons.person_rounded,
-              color: AppColors.deepBrown, size: 30),
-        ),
-        SizedBox(width: 10),
-        ChaiIconTile(
-          backgroundColor: AppColors.purpleLight,
-          child: Icon(Icons.bolt_rounded, color: AppColors.purpleText, size: 30),
-        ),
-      ],
-    );
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    ChaiIconTile(
+      backgroundColor: AppColors.peachTile,
+      child: Icon(
+        Icons.local_fire_department_rounded,
+        color: AppColors.deepBrown,
+        size: 30,
+      ),
+    ),
+    SizedBox(width: 10),
+    ChaiIconTile(
+      backgroundColor: Color(0xFFDFF0E3),
+      child: Icon(Icons.person_rounded, color: AppColors.deepBrown, size: 30),
+    ),
+    SizedBox(width: 10),
+    ChaiIconTile(
+      backgroundColor: AppColors.purpleLight,
+      child: Icon(Icons.bolt_rounded, color: AppColors.purpleText, size: 30),
+    ),
+  ],
+);

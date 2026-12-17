@@ -105,29 +105,29 @@ class ChaiBottomSheetShell extends StatelessWidget {
 
 @ChaiPreview(name: 'Boosts & Shop Sheet Shell', group: 'Modals & Sheets')
 Widget chaiBottomSheetShellPreview() => SizedBox(
-      width: 360,
-      child: ChaiBottomSheetShell(
-        title: 'BOOSTS & SHOP',
-        subtitle: 'Power up your chai empire',
-        onClose: () {},
-        footer: const Text(
-          'Restore purchases',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.chaiBrown,
-            decoration: TextDecoration.underline,
-          ),
-        ),
-        child: Container(
-          height: 80,
-          decoration: BoxDecoration(
-            color: AppColors.ivoryCard,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.warmBorder),
-          ),
-          alignment: Alignment.center,
-          child: const Text('Shop Offer Rows'),
-        ),
+  width: 360,
+  child: ChaiBottomSheetShell(
+    title: 'BOOSTS & SHOP',
+    subtitle: 'Power up your chai empire',
+    onClose: () {},
+    footer: const Text(
+      'Restore purchases',
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: AppColors.chaiBrown,
+        decoration: TextDecoration.underline,
       ),
-    );
+    ),
+    child: Container(
+      height: 80,
+      decoration: BoxDecoration(
+        color: AppColors.ivoryCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.warmBorder),
+      ),
+      alignment: Alignment.center,
+      child: const Text('Shop Offer Rows'),
+    ),
+  ),
+);

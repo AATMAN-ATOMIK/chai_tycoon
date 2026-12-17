@@ -39,8 +39,9 @@ abstract final class GameEngine {
     final neonLevel = state.upgradeLevel(UpgradeCatalog.neonSignId);
     final neonMult = 1.0 + (neonDef?.effectPerLevel ?? 0.0) * neonLevel;
 
-    final franchiseMult =
-        PrestigeFormula.permanentMultiplier(state.totalFranchisePoints);
+    final franchiseMult = PrestigeFormula.permanentMultiplier(
+      state.totalFranchisePoints,
+    );
 
     final kettleLevel = state.perkLevel(FranchisePerkCatalog.goldenKettleId);
     final kettleMult =
@@ -97,12 +98,16 @@ abstract final class GameEngine {
         state.boostExpiresAt != null && !isBoostActive(state, now);
 
     if (dtSeconds <= 0) {
-      return clearExpiredBoost ? state.copyWith(clearBoostExpiresAt: true) : state;
+      return clearExpiredBoost
+          ? state.copyWith(clearBoostExpiresAt: true)
+          : state;
     }
 
     final earned = calculateEffectiveCps(state, now) * dtSeconds;
     if (earned <= 0) {
-      return clearExpiredBoost ? state.copyWith(clearBoostExpiresAt: true) : state;
+      return clearExpiredBoost
+          ? state.copyWith(clearBoostExpiresAt: true)
+          : state;
     }
 
     final nextAllTime = state.totalCoinsEarnedAllTime + earned;
@@ -163,7 +168,9 @@ abstract final class GameEngine {
     Duration duration = AppConstants.adBoostDuration,
   }) {
     final safeNow = now.toUtc();
-    final base = isBoostActive(state, safeNow) ? state.boostExpiresAt! : safeNow;
+    final base = isBoostActive(state, safeNow)
+        ? state.boostExpiresAt!
+        : safeNow;
     return state.copyWith(boostExpiresAt: base.add(duration));
   }
 
@@ -188,18 +195,17 @@ abstract final class GameEngine {
     return state.copyWith(isPro: true);
   }
 
-  static GameState performFranchise(
-    GameState state, {
-    required DateTime now,
-  }) {
-    final earnedPoints =
-        PrestigeFormula.calculateEarnablePoints(state.totalCoinsThisRun);
+  static GameState performFranchise(GameState state, {required DateTime now}) {
+    final earnedPoints = PrestigeFormula.calculateEarnablePoints(
+      state.totalCoinsThisRun,
+    );
     if (earnedPoints <= 0) return state;
 
     final hasQuickStart =
         state.perkLevel(FranchisePerkCatalog.quickStartId) > 0;
-    final startingCoins =
-        hasQuickStart ? FranchisePerkCatalog.quickStartStartingCoins : 0.0;
+    final startingCoins = hasQuickStart
+        ? FranchisePerkCatalog.quickStartStartingCoins
+        : 0.0;
 
     return state.copyWith(
       coins: startingCoins,
@@ -211,10 +217,7 @@ abstract final class GameEngine {
     );
   }
 
-  static GameState buyFranchisePerk(
-    GameState state, {
-    required String perkId,
-  }) {
+  static GameState buyFranchisePerk(GameState state, {required String perkId}) {
     final perk = FranchisePerkCatalog.byId(perkId);
     if (perk == null) return state;
 

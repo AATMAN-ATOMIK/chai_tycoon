@@ -56,17 +56,17 @@ class ChaiIconButton extends StatelessWidget {
 
 @ChaiPreview(name: 'Settings & Close Icon Buttons', group: 'HUD & Headers')
 Widget chaiIconButtonPreview() => const Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ChaiIconButton(icon: Icons.settings_rounded, tooltip: 'Settings'),
-        SizedBox(width: 12),
-        ChaiIconButton(
-          icon: Icons.close_rounded,
-          backgroundColor: AppColors.tan,
-          borderColor: AppColors.softBorder,
-          size: 32,
-          iconSize: 18,
-          tooltip: 'Close',
-        ),
-      ],
-    );
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    ChaiIconButton(icon: Icons.settings_rounded, tooltip: 'Settings'),
+    SizedBox(width: 12),
+    ChaiIconButton(
+      icon: Icons.close_rounded,
+      backgroundColor: AppColors.tan,
+      borderColor: AppColors.softBorder,
+      size: 32,
+      iconSize: 18,
+      tooltip: 'Close',
+    ),
+  ],
+);

@@ -17,8 +17,8 @@ final initialOfflineEarningsProvider = Provider<OfflineEarningsResult?>(
 
 final pendingOfflineEarningsProvider =
     NotifierProvider<PendingOfflineEarningsNotifier, OfflineEarningsResult?>(
-  PendingOfflineEarningsNotifier.new,
-);
+      PendingOfflineEarningsNotifier.new,
+    );
 
 final class PendingOfflineEarningsNotifier
     extends Notifier<OfflineEarningsResult?> {
@@ -92,19 +92,19 @@ final canAffordProvider = Provider.family<bool, String>((ref, upgradeId) {
 /// Whether [mode] levels of [upgradeId] can currently be afforded.
 final canAffordBulkProvider =
     Provider.family<bool, ({String upgradeId, BuyMode mode})>((ref, args) {
-  final def = UpgradeCatalog.byId(args.upgradeId);
-  if (def == null) return false;
+      final def = UpgradeCatalog.byId(args.upgradeId);
+      if (def == null) return false;
 
-  final slice = ref.watch(
-    gameControllerProvider.select(
-      (s) => (coins: s.coins, level: s.upgradeLevel(args.upgradeId)),
-    ),
-  );
-  final quote = UpgradeCalculator.quotePurchase(
-    def,
-    slice.level,
-    slice.coins,
-    args.mode,
-  );
-  return quote.canPurchase;
-});
+      final slice = ref.watch(
+        gameControllerProvider.select(
+          (s) => (coins: s.coins, level: s.upgradeLevel(args.upgradeId)),
+        ),
+      );
+      final quote = UpgradeCalculator.quotePurchase(
+        def,
+        slice.level,
+        slice.coins,
+        args.mode,
+      );
+      return quote.canPurchase;
+    });

@@ -52,7 +52,9 @@ class BoostsSheet extends ConsumerWidget {
                 ? null
                 : () => ref.read(gameControllerProvider.notifier).purchasePro(),
             icon: const Icon(Icons.workspace_premium_rounded),
-            label: Text(isPro ? 'Pro Unlocked (2x + No Ads)' : 'Go Pro (2x + No Ads)'),
+            label: Text(
+              isPro ? 'Pro Unlocked (2x + No Ads)' : 'Go Pro (2x + No Ads)',
+            ),
           ),
         ],
       ),

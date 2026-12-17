@@ -90,9 +90,9 @@ class ChaiRewardedAdBanner extends StatelessWidget {
 
 @ChaiPreview(name: 'Rewarded Ad Banner', group: 'Banners')
 Widget chaiRewardedAdBannerPreview() => SizedBox(
-      width: 340,
-      child: ChaiRewardedAdBanner(
-        title: 'Watch Ad: 2x Earnings for 10 min',
-        onPressed: () {},
-      ),
-    );
+  width: 340,
+  child: ChaiRewardedAdBanner(
+    title: 'Watch Ad: 2x Earnings for 10 min',
+    onPressed: () {},
+  ),
+);

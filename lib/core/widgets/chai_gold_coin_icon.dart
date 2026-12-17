@@ -7,11 +7,7 @@ import 'chai_preview.dart';
 
 /// Vector-drawn gold coin matching the Chai Empire Paper design system.
 class ChaiGoldCoinIcon extends StatelessWidget {
-  const ChaiGoldCoinIcon({
-    this.size = 34,
-    this.opacity = 1.0,
-    super.key,
-  });
+  const ChaiGoldCoinIcon({this.size = 34, this.opacity = 1.0, super.key});
 
   final double size;
   final double opacity;
@@ -21,9 +17,7 @@ class ChaiGoldCoinIcon extends StatelessWidget {
     final painter = SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _GoldCoinPainter(),
-      ),
+      child: CustomPaint(painter: _GoldCoinPainter()),
     );
     if (opacity < 1.0) {
       return Opacity(opacity: opacity, child: painter);
@@ -132,12 +126,12 @@ class _GoldCoinPainter extends CustomPainter {
 
 @ChaiPreview(name: 'Gold Coin - Standard', group: 'Icons & Badges')
 Widget chaiGoldCoinIconPreview() => const Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ChaiGoldCoinIcon(size: 40),
-        SizedBox(width: 12),
-        ChaiGoldCoinIcon(size: 24),
-        SizedBox(width: 12),
-        ChaiGoldCoinIcon(size: 24, opacity: 0.58),
-      ],
-    );
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    ChaiGoldCoinIcon(size: 40),
+    SizedBox(width: 12),
+    ChaiGoldCoinIcon(size: 24),
+    SizedBox(width: 12),
+    ChaiGoldCoinIcon(size: 24, opacity: 0.58),
+  ],
+);

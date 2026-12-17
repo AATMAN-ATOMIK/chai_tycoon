@@ -1,16 +1,8 @@
 /// How an upgrade contributes to stall economy.
-enum UpgradeEffectType {
-  cps,
-  tap,
-  incomeMultiplier,
-}
+enum UpgradeEffectType { cps, tap, incomeMultiplier }
 
 /// Purchase quantity mode supported by the upgrades shop.
-enum BuyMode {
-  x1,
-  x10,
-  max,
-}
+enum BuyMode { x1, x10, max }
 
 /// Immutable data-driven definition of a stall upgrade.
 final class UpgradeDefinition {

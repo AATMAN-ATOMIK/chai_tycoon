@@ -6,14 +6,8 @@ import '../theme/app_theme.dart';
 
 /// Custom [Preview] annotation applying [AppTheme.light] and Chai Empire's warm canvas.
 final class ChaiPreview extends Preview {
-  const ChaiPreview({
-    super.name,
-    super.group = 'Chai Empire',
-    super.size,
-  }) : super(
-          theme: chaiPreviewTheme,
-          wrapper: chaiPreviewWrapper,
-        );
+  const ChaiPreview({super.name, super.group = 'Chai Empire', super.size})
+    : super(theme: chaiPreviewTheme, wrapper: chaiPreviewWrapper);
 }
 
 /// Public constant theme callback required by `@Preview`.
@@ -24,10 +18,7 @@ Widget chaiPreviewWrapper(Widget child) {
   return ColoredBox(
     color: AppColors.cream,
     child: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: child,
-      ),
+      child: Padding(padding: const EdgeInsets.all(16), child: child),
     ),
   );
 }

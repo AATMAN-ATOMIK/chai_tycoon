@@ -195,34 +195,34 @@ class ChaiAchievementCard extends StatelessWidget {
 
 @ChaiPreview(name: 'Achievement Cards (Claimable & Locked)', group: 'Cards')
 Widget chaiAchievementCardPreview() => SizedBox(
-      width: 340,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: ChaiAchievementCard(
-              title: 'First Cup',
-              description: 'Brew your first chai',
-              medalIcon: Icons.local_cafe_rounded,
-              medalColor: AppColors.warmTile,
-              medalBorderColor: AppColors.floatingRewardBorder,
-              rewardText: '+100',
-              onClaim: () {},
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: ChaiAchievementCard(
-              title: 'Tap Master',
-              description: 'Tap the stall 1,000 times',
-              medalIcon: Icons.touch_app_rounded,
-              medalColor: AppColors.disabledBg,
-              medalBorderColor: AppColors.disabledBorder,
-              isLocked: true,
-              progress: 0.64,
-              progressText: '640 / 1000 taps',
-            ),
-          ),
-        ],
+  width: 340,
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: ChaiAchievementCard(
+          title: 'First Cup',
+          description: 'Brew your first chai',
+          medalIcon: Icons.local_cafe_rounded,
+          medalColor: AppColors.warmTile,
+          medalBorderColor: AppColors.floatingRewardBorder,
+          rewardText: '+100',
+          onClaim: () {},
+        ),
       ),
-    );
+      const SizedBox(width: 12),
+      const Expanded(
+        child: ChaiAchievementCard(
+          title: 'Tap Master',
+          description: 'Tap the stall 1,000 times',
+          medalIcon: Icons.touch_app_rounded,
+          medalColor: AppColors.disabledBg,
+          medalBorderColor: AppColors.disabledBorder,
+          isLocked: true,
+          progress: 0.64,
+          progressText: '640 / 1000 taps',
+        ),
+      ),
+    ],
+  ),
+);

@@ -5,13 +5,7 @@ import 'chai_gold_coin_icon.dart';
 import 'chai_preview.dart';
 
 /// Visual variant for [ChaiChunkyButton].
-enum ChaiButtonTone {
-  saffron,
-  purple,
-  disabled,
-  maxedGreen,
-  outlined,
-}
+enum ChaiButtonTone { saffron, purple, disabled, maxedGreen, outlined }
 
 /// Tactile 3D arcade button matching Paper's chunky bordered controls
 /// (`TAP TO BREW`, `OPEN FRANCHISE`, `BUY`, `NEED MORE`, `MAX`, `Watch Ad`, `Claim`).
@@ -55,8 +49,9 @@ class _ChaiChunkyButtonState extends State<ChaiChunkyButton> {
     final activeDepth = style.hasLip
         ? (_pressed && _isInteractive ? 1.0 : widget.shadowDepth)
         : 0.0;
-    final pressOffset =
-        style.hasLip && _pressed && _isInteractive ? widget.shadowDepth - 1.0 : 0.0;
+    final pressOffset = style.hasLip && _pressed && _isInteractive
+        ? widget.shadowDepth - 1.0
+        : 0.0;
 
     return GestureDetector(
       onTapDown: _isInteractive ? (_) => setState(() => _pressed = true) : null,
@@ -66,8 +61,9 @@ class _ChaiChunkyButtonState extends State<ChaiChunkyButton> {
               widget.onPressed?.call();
             }
           : null,
-      onTapCancel:
-          _isInteractive ? () => setState(() => _pressed = false) : null,
+      onTapCancel: _isInteractive
+          ? () => setState(() => _pressed = false)
+          : null,
       child: SizedBox(
         width: widget.width,
         height: widget.height + (style.hasLip ? widget.shadowDepth : 0),
@@ -103,35 +99,35 @@ class _ChaiChunkyButtonState extends State<ChaiChunkyButton> {
   _ButtonPalette _resolveStyle(ChaiButtonTone tone) {
     return switch (tone) {
       ChaiButtonTone.saffron => const _ButtonPalette(
-          background: AppColors.saffron,
-          border: AppColors.saffronBorder,
-          shadow: AppColors.saffronShadow,
-          hasLip: true,
-        ),
+        background: AppColors.saffron,
+        border: AppColors.saffronBorder,
+        shadow: AppColors.saffronShadow,
+        hasLip: true,
+      ),
       ChaiButtonTone.purple => const _ButtonPalette(
-          background: AppColors.purple,
-          border: AppColors.purpleBorder,
-          shadow: AppColors.purpleShadow,
-          hasLip: true,
-        ),
+        background: AppColors.purple,
+        border: AppColors.purpleBorder,
+        shadow: AppColors.purpleShadow,
+        hasLip: true,
+      ),
       ChaiButtonTone.disabled => const _ButtonPalette(
-          background: AppColors.disabledBg,
-          border: AppColors.disabledBorder,
-          shadow: Colors.transparent,
-          hasLip: false,
-        ),
+        background: AppColors.disabledBg,
+        border: AppColors.disabledBorder,
+        shadow: Colors.transparent,
+        hasLip: false,
+      ),
       ChaiButtonTone.maxedGreen => const _ButtonPalette(
-          background: AppColors.softGreenBg,
-          border: AppColors.softGreenBorder,
-          shadow: Colors.transparent,
-          hasLip: false,
-        ),
+        background: AppColors.softGreenBg,
+        border: AppColors.softGreenBorder,
+        shadow: Colors.transparent,
+        hasLip: false,
+      ),
       ChaiButtonTone.outlined => const _ButtonPalette(
-          background: AppColors.ivoryCard,
-          border: AppColors.warmBorder,
-          shadow: Colors.transparent,
-          hasLip: false,
-        ),
+        background: AppColors.ivoryCard,
+        border: AppColors.warmBorder,
+        shadow: Colors.transparent,
+        hasLip: false,
+      ),
     };
   }
 }

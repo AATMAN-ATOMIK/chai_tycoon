@@ -72,21 +72,17 @@ final class GameController extends Notifier<GameState> {
   }
 
   bool buyUpgrade(String upgradeId, {BuyMode mode = BuyMode.x1}) {
-    final next = GameEngine.buyUpgrade(
-      state,
-      upgradeId: upgradeId,
-      mode: mode,
-    );
+    final next = GameEngine.buyUpgrade(state, upgradeId: upgradeId, mode: mode);
     if (next == state) return false;
 
     state = next;
     unawaited(ref.read(audioServiceProvider).playUpgrade());
     unawaited(ref.read(hapticsServiceProvider).mediumImpact());
     unawaited(
-      ref.read(analyticsServiceProvider).logEvent(
-        'upgrade_bought',
-        {'upgrade_id': upgradeId, 'mode': mode.name},
-      ),
+      ref.read(analyticsServiceProvider).logEvent('upgrade_bought', {
+        'upgrade_id': upgradeId,
+        'mode': mode.name,
+      }),
     );
     return true;
   }

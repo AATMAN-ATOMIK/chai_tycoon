@@ -38,10 +38,7 @@ class ChaiSegmentedControl<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.tan,
         borderRadius: BorderRadius.circular(isCategory ? 14 : 10),
-        border: Border.all(
-          color: AppColors.softBorder,
-          width: 1.2,
-        ),
+        border: Border.all(color: AppColors.softBorder, width: 1.2),
       ),
       child: Row(
         mainAxisSize: isCategory ? MainAxisSize.max : MainAxisSize.min,
@@ -78,8 +75,8 @@ class ChaiSegmentedControl<T> extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? (isCategory
-                  ? AppColors.saffronSelected
-                  : AppColors.warmHighlight)
+                    ? AppColors.saffronSelected
+                    : AppColors.warmHighlight)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(isCategory ? 10 : 7),
           border: isSelected

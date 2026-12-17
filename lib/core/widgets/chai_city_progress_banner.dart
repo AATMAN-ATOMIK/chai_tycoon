@@ -88,10 +88,7 @@ class ChaiCityProgressBanner extends StatelessWidget {
 }
 
 class _StepDot extends StatelessWidget {
-  const _StepDot({
-    required this.isCompleted,
-    required this.isCurrent,
-  });
+  const _StepDot({required this.isCompleted, required this.isCurrent});
 
   final bool isCompleted;
   final bool isCurrent;
@@ -123,9 +120,6 @@ class _StepDot extends StatelessWidget {
 
 @ChaiPreview(name: 'City Progress Banner', group: 'Banners')
 Widget chaiCityProgressBannerPreview() => const SizedBox(
-      width: 340,
-      child: ChaiCityProgressBanner(
-        label: 'Mumbai - Stall 3/5',
-        currentStep: 3,
-      ),
-    );
+  width: 340,
+  child: ChaiCityProgressBanner(label: 'Mumbai - Stall 3/5', currentStep: 3),
+);

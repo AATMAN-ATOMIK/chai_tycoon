@@ -60,9 +60,7 @@ class ChaiBottomNavBar extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.ivoryCard,
-        border: Border(
-          top: BorderSide(color: Color(0xFFEACDA3), width: 1.5),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFEACDA3), width: 1.5)),
       ),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: SafeArea(
@@ -123,9 +121,7 @@ class _NavTabButton extends StatelessWidget {
               Icon(
                 selected ? item.selectedIcon : item.icon,
                 size: 24,
-                color: selected
-                    ? const Color(0xFF623918)
-                    : AppColors.chaiBrown,
+                color: selected ? const Color(0xFF623918) : AppColors.chaiBrown,
               ),
               const SizedBox(height: 3),
               Text(
@@ -150,9 +146,6 @@ class _NavTabButton extends StatelessWidget {
 
 @ChaiPreview(name: 'Bottom Nav Bar', group: 'Navigation')
 Widget chaiBottomNavBarPreview() => SizedBox(
-      width: 360,
-      child: ChaiBottomNavBar(
-        selectedIndex: 0,
-        onSelected: (_) {},
-      ),
-    );
+  width: 360,
+  child: ChaiBottomNavBar(selectedIndex: 0, onSelected: (_) {}),
+);

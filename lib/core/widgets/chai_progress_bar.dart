@@ -91,22 +91,22 @@ class ChaiProgressBar extends StatelessWidget {
 
 @ChaiPreview(name: 'Progress Bars', group: 'Indicators')
 Widget chaiProgressBarPreview() => const SizedBox(
-      width: 320,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ChaiProgressBar(
-            progress: 0.70,
-            leadingLabel: 'Reach 50M coins to unlock next franchise',
-            trailingLabel: '70%',
-          ),
-          SizedBox(height: 16),
-          ChaiProgressBar(
-            progress: 0.64,
-            fillColor: Color(0xFFB5A592),
-            trackColor: AppColors.disabledBg,
-            borderColor: AppColors.disabledBorder,
-          ),
-        ],
+  width: 320,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ChaiProgressBar(
+        progress: 0.70,
+        leadingLabel: 'Reach 50M coins to unlock next franchise',
+        trailingLabel: '70%',
       ),
-    );
+      SizedBox(height: 16),
+      ChaiProgressBar(
+        progress: 0.64,
+        fillColor: Color(0xFFB5A592),
+        trackColor: AppColors.disabledBg,
+        borderColor: AppColors.disabledBorder,
+      ),
+    ],
+  ),
+);

@@ -4,10 +4,7 @@ import 'upgrade_definition.dart';
 
 /// Resolved bulk-buy count and exact coin cost.
 final class UpgradePurchaseQuote {
-  const UpgradePurchaseQuote({
-    required this.count,
-    required this.cost,
-  });
+  const UpgradePurchaseQuote({required this.count, required this.cost});
 
   final int count;
   final double cost;
@@ -26,11 +23,7 @@ abstract final class UpgradeCalculator {
   }
 
   /// Exact geometric-series cost of buying [count] levels from [currentLevel].
-  static double bulkCost(
-    UpgradeDefinition def,
-    int currentLevel,
-    int count,
-  ) {
+  static double bulkCost(UpgradeDefinition def, int currentLevel, int count) {
     if (count <= 0) return 0;
     if (currentLevel < 0) return double.infinity;
     if (def.maxLevel != null && currentLevel + count > def.maxLevel!) {
@@ -74,9 +67,7 @@ abstract final class UpgradeCalculator {
       estimate = (availableCoins / firstCost).floor();
     } else {
       final ratio = 1.0 + (availableCoins * (r - 1.0)) / firstCost;
-      estimate = ratio <= 1.0
-          ? 0
-          : (math.log(ratio) / math.log(r)).floor();
+      estimate = ratio <= 1.0 ? 0 : (math.log(ratio) / math.log(r)).floor();
     }
 
     if (cap != null && estimate > cap) {
@@ -107,8 +98,9 @@ abstract final class UpgradeCalculator {
       return const UpgradePurchaseQuote(count: 0, cost: double.infinity);
     }
 
-    final remainingLevels =
-        def.maxLevel != null ? def.maxLevel! - currentLevel : null;
+    final remainingLevels = def.maxLevel != null
+        ? def.maxLevel! - currentLevel
+        : null;
 
     switch (mode) {
       case BuyMode.x1:
@@ -121,10 +113,7 @@ abstract final class UpgradeCalculator {
             : 10;
         final cost = bulkCost(def, currentLevel, target);
         final affordable = target > 0 && availableCoins >= cost;
-        return UpgradePurchaseQuote(
-          count: affordable ? target : 0,
-          cost: cost,
-        );
+        return UpgradePurchaseQuote(count: affordable ? target : 0, cost: cost);
       case BuyMode.max:
         final count = maxAffordableCount(def, currentLevel, availableCoins);
         if (count <= 0) {

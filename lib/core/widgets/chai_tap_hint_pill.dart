@@ -5,10 +5,7 @@ import 'chai_preview.dart';
 
 /// Subtle hint pill shown beneath the chai stall illustration (`TAP THE STALL`).
 class ChaiTapHintPill extends StatelessWidget {
-  const ChaiTapHintPill({
-    this.label = 'TAP THE STALL',
-    super.key,
-  });
+  const ChaiTapHintPill({this.label = 'TAP THE STALL', super.key});
 
   final String label;
 

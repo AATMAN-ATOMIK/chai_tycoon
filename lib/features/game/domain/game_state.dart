@@ -19,12 +19,10 @@ final class GameState {
     required this.boostExpiresAt,
     required Set<String> claimedAchievementIds,
     required DateTime lastSavedAt,
-  })  : upgradeLevels = Map<String, int>.unmodifiable(upgradeLevels),
-        franchisePerkLevels =
-            Map<String, int>.unmodifiable(franchisePerkLevels),
-        claimedAchievementIds =
-            Set<String>.unmodifiable(claimedAchievementIds),
-        lastSavedAt = lastSavedAt.toUtc();
+  }) : upgradeLevels = Map<String, int>.unmodifiable(upgradeLevels),
+       franchisePerkLevels = Map<String, int>.unmodifiable(franchisePerkLevels),
+       claimedAchievementIds = Set<String>.unmodifiable(claimedAchievementIds),
+       lastSavedAt = lastSavedAt.toUtc();
 
   factory GameState.initial({required DateTime now}) {
     return GameState(
@@ -104,8 +102,9 @@ final class GameState {
       franchiseCount: franchiseCount ?? this.franchiseCount,
       highestStallIndex: highestStallIndex ?? this.highestStallIndex,
       isPro: isPro ?? this.isPro,
-      boostExpiresAt:
-          clearBoostExpiresAt ? null : (boostExpiresAt ?? this.boostExpiresAt),
+      boostExpiresAt: clearBoostExpiresAt
+          ? null
+          : (boostExpiresAt ?? this.boostExpiresAt),
       claimedAchievementIds:
           claimedAchievementIds ?? this.claimedAchievementIds,
       lastSavedAt: lastSavedAt ?? this.lastSavedAt,
@@ -209,26 +208,26 @@ final class GameState {
 
   @override
   int get hashCode => Object.hash(
-        schemaVersion,
-        coins,
-        totalTaps,
-        totalCoinsThisRun,
-        totalCoinsEarnedAllTime,
-        Object.hashAllUnordered(
-          upgradeLevels.entries.map((e) => Object.hash(e.key, e.value)),
-        ),
-        unspentFranchisePoints,
-        spentFranchisePoints,
-        Object.hashAllUnordered(
-          franchisePerkLevels.entries.map((e) => Object.hash(e.key, e.value)),
-        ),
-        franchiseCount,
-        highestStallIndex,
-        isPro,
-        boostExpiresAt?.millisecondsSinceEpoch,
-        Object.hashAllUnordered(claimedAchievementIds),
-        lastSavedAt.millisecondsSinceEpoch,
-      );
+    schemaVersion,
+    coins,
+    totalTaps,
+    totalCoinsThisRun,
+    totalCoinsEarnedAllTime,
+    Object.hashAllUnordered(
+      upgradeLevels.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    unspentFranchisePoints,
+    spentFranchisePoints,
+    Object.hashAllUnordered(
+      franchisePerkLevels.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    franchiseCount,
+    highestStallIndex,
+    isPro,
+    boostExpiresAt?.millisecondsSinceEpoch,
+    Object.hashAllUnordered(claimedAchievementIds),
+    lastSavedAt.millisecondsSinceEpoch,
+  );
 
   static bool _mapEquals(Map<String, int> a, Map<String, int> b) {
     if (a.length != b.length) return false;

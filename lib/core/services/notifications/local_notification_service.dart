@@ -5,7 +5,7 @@ import 'notification_service.dart';
 /// Stubbed [NotificationService] wrapping `flutter_local_notifications`.
 final class LocalNotificationService implements NotificationService {
   LocalNotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
 

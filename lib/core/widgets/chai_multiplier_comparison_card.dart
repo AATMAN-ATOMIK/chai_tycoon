@@ -167,10 +167,10 @@ class _MultiplierPill extends StatelessWidget {
 
 @ChaiPreview(name: 'Multiplier Comparison & FP Pill', group: 'Cards')
 Widget chaiMultiplierComparisonCardPreview() => const SizedBox(
-      width: 320,
-      child: ChaiMultiplierComparisonCard(
-        currentMultiplierText: 'x1.5',
-        afterMultiplierText: 'x2.3',
-        fpEarnedText: '+18',
-      ),
-    );
+  width: 320,
+  child: ChaiMultiplierComparisonCard(
+    currentMultiplierText: 'x1.5',
+    afterMultiplierText: 'x2.3',
+    fpEarnedText: '+18',
+  ),
+);

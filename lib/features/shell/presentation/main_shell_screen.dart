@@ -26,7 +26,8 @@ class MainShellScreen extends ConsumerStatefulWidget {
   final Future<void> Function(
     BuildContext context,
     OfflineEarningsResult result,
-  ) onShowOfflineEarnings;
+  )
+  onShowOfflineEarnings;
 
   @override
   ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
@@ -127,14 +128,8 @@ class _CoinHudReadout extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              NumberFormatter.format(coins),
-              style: textTheme.titleLarge,
-            ),
-            Text(
-              NumberFormatter.formatRate(cps),
-              style: textTheme.labelSmall,
-            ),
+            Text(NumberFormatter.format(coins), style: textTheme.titleLarge),
+            Text(NumberFormatter.formatRate(cps), style: textTheme.labelSmall),
           ],
         ),
       ],
@@ -157,9 +152,8 @@ class _BoostIndicatorChip extends ConsumerWidget {
         side: BorderSide.none,
         label: Text(
           '2x ${DurationFormatter.formatCountdown(remaining)}',
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.purple,
-              ),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: AppColors.purple),
         ),
       ),
     );

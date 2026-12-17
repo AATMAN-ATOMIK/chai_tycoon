@@ -5,11 +5,7 @@ import 'chai_preview.dart';
 
 /// Ten-segment tap combo streak meter (`COMBO` + flame + segments + `6/10`).
 class ChaiComboMeter extends StatelessWidget {
-  const ChaiComboMeter({
-    required this.combo,
-    this.maxCombo = 10,
-    super.key,
-  });
+  const ChaiComboMeter({required this.combo, this.maxCombo = 10, super.key});
 
   final int combo;
   final int maxCombo;
@@ -64,9 +60,7 @@ class ChaiComboMeter extends StatelessWidget {
           style: textTheme.labelSmall?.copyWith(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: clamped > 0
-                ? const Color(0xFF356B38)
-                : AppColors.chaiBrown,
+            color: clamped > 0 ? const Color(0xFF356B38) : AppColors.chaiBrown,
           ),
         ),
       ],
@@ -119,7 +113,5 @@ class _ComboFlamePainter extends CustomPainter {
 }
 
 @ChaiPreview(name: 'Combo Meter (6/10)', group: 'Indicators')
-Widget chaiComboMeterPreview() => const SizedBox(
-      width: 320,
-      child: ChaiComboMeter(combo: 6),
-    );
+Widget chaiComboMeterPreview() =>
+    const SizedBox(width: 320, child: ChaiComboMeter(combo: 6));

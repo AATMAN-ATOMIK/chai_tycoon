@@ -14,7 +14,7 @@ final class SystemClock implements Clock {
 /// Mutable deterministic clock for unit and controller tests.
 final class FakeClock implements Clock {
   FakeClock([DateTime? initialTime])
-      : _now = (initialTime ?? DateTime.utc(2026, 1, 1, 12, 0)).toUtc();
+    : _now = (initialTime ?? DateTime.utc(2026, 1, 1, 12, 0)).toUtc();
 
   DateTime _now;
 

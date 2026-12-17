@@ -95,13 +95,9 @@ class ChaiCoinBalancePill extends StatelessWidget {
 }
 
 @ChaiPreview(name: 'HUD Coin Pill', group: 'HUD & Headers')
-Widget chaiCoinBalancePillHudPreview() => const ChaiCoinBalancePill(
-      balanceText: '12.4M',
-      rateText: '+3.4K / sec',
-    );
+Widget chaiCoinBalancePillHudPreview() =>
+    const ChaiCoinBalancePill(balanceText: '12.4M', rateText: '+3.4K / sec');
 
 @ChaiPreview(name: 'Compact Coin Pill', group: 'HUD & Headers')
-Widget chaiCoinBalancePillCompactPreview() => const ChaiCoinBalancePill(
-      balanceText: '35.0M',
-      compact: true,
-    );
+Widget chaiCoinBalancePillCompactPreview() =>
+    const ChaiCoinBalancePill(balanceText: '35.0M', compact: true);

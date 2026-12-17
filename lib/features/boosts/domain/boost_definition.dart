@@ -1,9 +1,5 @@
 /// Boost & monetization product metadata.
-enum BoostKind {
-  adDoubleIncome,
-  instantCash,
-  proPack,
-}
+enum BoostKind { adDoubleIncome, instantCash, proPack }
 
 final class BoostDefinition {
   const BoostDefinition({
