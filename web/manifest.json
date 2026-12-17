@@ -1,11 +1,11 @@
 {
-    "name": "chai_tycoon",
-    "short_name": "chai_tycoon",
+    "name": "Chai Empire",
+    "short_name": "Chai Empire",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFF4E0",
+    "theme_color": "#FF9F1C",
+    "description": "The Street Chai Tycoon idle game.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD45A"/>
+      <stop offset="52%" stop-color="#FF9F1C"/>
+      <stop offset="100%" stop-color="#E27312"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="48%" r="46%">
+      <stop offset="0%" stop-color="#FFF7DC" stop-opacity="0.72"/>
+      <stop offset="60%" stop-color="#FFE19C" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FF9F1C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cupShade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFDF5"/>
+      <stop offset="72%" stop-color="#FFF1D4"/>
+      <stop offset="100%" stop-color="#F2D4A6"/>
+    </linearGradient>
+    <linearGradient id="crownGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFE270"/>
+      <stop offset="100%" stop-color="#F4A11B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Saffron Background -->
+  <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+  <circle cx="512" cy="492" r="440" fill="url(#centerGlow)"/>
+
+  <!-- Subtle Decorative Ring -->
+  <circle cx="512" cy="512" r="430" fill="none" stroke="#FFF4E0" stroke-opacity="0.28" stroke-width="10"/>
+
+  <!-- Ground Shadow -->
+  <ellipse cx="512" cy="792" rx="236" ry="34" fill="#9E4A08" fill-opacity="0.28"/>
+
+  <!-- Sparkles -->
+  <path d="M210 340 C216 372, 236 392, 268 398 C236 404, 216 424, 210 456 C204 424, 184 404, 152 398 C184 392, 204 372, 210 340 Z" fill="#FFF7DF"/>
+  <path d="M812 292 C816 314, 830 328, 852 332 C830 336, 816 350, 812 372 C808 350, 794 336, 772 332 C794 328, 808 314, 812 292 Z" fill="#FFF7DF"/>
+
+  <!-- Saucer -->
+  <ellipse cx="512" cy="744" rx="242" ry="52" fill="#F3DDB8" stroke="#4A2A15" stroke-width="24" stroke-linejoin="round"/>
+  <ellipse cx="512" cy="738" rx="184" ry="28" fill="#E8C693"/>
+
+  <!-- Cup Handle -->
+  <path d="M686 488 L734 488 C824 488, 812 636, 706 636 L666 636"
+        fill="none" stroke="#4A2A15" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M686 488 L734 488 C824 488, 812 636, 706 636 L666 636"
+        fill="none" stroke="#FFF4E0" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Cup Body -->
+  <path d="M308 444 L716 444 L716 556 C716 672, 632 738, 512 738 C392 738, 308 672, 308 556 Z"
+        fill="url(#cupShade)" stroke="#4A2A15" stroke-width="24" stroke-linejoin="round"/>
+
+  <!-- Cup Specular Highlight -->
+  <path d="M356 508 C356 588, 384 646, 434 676"
+        fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-opacity="0.8"/>
+
+  <!-- Chai Tea Surface Rim -->
+  <ellipse cx="512" cy="444" rx="204" ry="54" fill="#BD7541" stroke="#4A2A15" stroke-width="24"/>
+  <ellipse cx="512" cy="446" rx="164" ry="32" fill="#A25B2B"/>
+  <path d="M392 440 C432 422, 516 420, 586 432"
+        fill="none" stroke="#DF9B62" stroke-width="12" stroke-linecap="round"/>
+
+  <!-- Steaming Wisps flanking crown -->
+  <path d="M352 386 C318 346, 362 302, 326 262"
+        fill="none" stroke="#FFF7DF" stroke-width="20" stroke-linecap="round"/>
+  <path d="M672 386 C706 346, 662 302, 698 262"
+        fill="none" stroke="#FFF7DF" stroke-width="20" stroke-linecap="round"/>
+
+  <!-- Royal Crown -->
+  <g transform="translate(512, 224)">
+    <path d="M-136 82 L-160 -42 L-68 18 L0 -76 L68 18 L160 -42 L136 82 Z"
+          fill="url(#crownGrad)" stroke="#4A2A15" stroke-width="22" stroke-linejoin="round"/>
+    <rect x="-136" y="70" width="272" height="40" rx="16"
+          fill="#FF9F1C" stroke="#4A2A15" stroke-width="20"/>
+    <!-- Crown Jewels -->
+    <circle cx="-160" cy="-46" r="22" fill="#FFF4C8" stroke="#4A2A15" stroke-width="14"/>
+    <circle cx="0" cy="-82" r="26" fill="#FFF4C8" stroke="#4A2A15" stroke-width="14"/>
+    <circle cx="160" cy="-46" r="22" fill="#FFF4C8" stroke="#4A2A15" stroke-width="14"/>
+    <circle cx="0" cy="40" r="16" fill="#7E57C2" stroke="#4A2A15" stroke-width="10"/>
+    <circle cx="-68" cy="46" r="12" fill="#4CAF50" stroke="#4A2A15" stroke-width="9"/>
+    <circle cx="68" cy="46" r="12" fill="#4CAF50" stroke="#4A2A15" stroke-width="9"/>
+  </g>
+</svg>
