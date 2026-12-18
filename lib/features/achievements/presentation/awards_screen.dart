@@ -18,13 +18,31 @@ class AwardsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(gameControllerProvider);
+    final slice = ref.watch(
+      gameControllerProvider.select(
+        (s) => (
+          claimedIds: s.claimedAchievementIds,
+          totalTaps: s.totalTaps,
+          totalCoinsEarnedAllTime: s.totalCoinsEarnedAllTime,
+          totalUpgradesBought: s.totalUpgradesBought,
+          franchiseCount: s.franchiseCount,
+          highestStallIndex: s.highestStallIndex,
+        ),
+      ),
+    );
     final achievements = AchievementCatalog.all;
 
     var unlockedCount = 0;
     for (final def in achievements) {
-      final claimed = state.claimedAchievementIds.contains(def.id);
-      final progress = GameEngine.achievementProgress(state, def);
+      final claimed = slice.claimedIds.contains(def.id);
+      final progress = GameEngine.achievementProgressFromValues(
+        achievement: def,
+        totalTaps: slice.totalTaps,
+        totalCoinsEarnedAllTime: slice.totalCoinsEarnedAllTime,
+        totalUpgradesBought: slice.totalUpgradesBought,
+        franchiseCount: slice.franchiseCount,
+        highestStallIndex: slice.highestStallIndex,
+      );
       if (claimed || progress >= def.target) {
         unlockedCount++;
       }
@@ -55,8 +73,15 @@ class AwardsScreen extends ConsumerWidget {
               itemCount: achievements.length,
               itemBuilder: (context, index) {
                 final def = achievements[index];
-                final isClaimed = state.claimedAchievementIds.contains(def.id);
-                final current = GameEngine.achievementProgress(state, def);
+                final isClaimed = slice.claimedIds.contains(def.id);
+                final current = GameEngine.achievementProgressFromValues(
+                  achievement: def,
+                  totalTaps: slice.totalTaps,
+                  totalCoinsEarnedAllTime: slice.totalCoinsEarnedAllTime,
+                  totalUpgradesBought: slice.totalUpgradesBought,
+                  franchiseCount: slice.franchiseCount,
+                  highestStallIndex: slice.highestStallIndex,
+                );
                 final isUnlocked = isClaimed || current >= def.target;
                 final style = _medalStyleFor(def);
 

@@ -43,8 +43,29 @@ final class GameState {
        instantCashAvailableAt = instantCashAvailableAt?.toUtc(),
        lastSavedAt = lastSavedAt.toUtc();
 
+  const GameState._raw({
+    required this.schemaVersion,
+    required this.coins,
+    required this.totalTaps,
+    required this.totalCoinsThisRun,
+    required this.totalCoinsEarnedAllTime,
+    required this.totalCoinsForPrestige,
+    required this.upgradeLevels,
+    required this.totalUpgradesBought,
+    required this.unspentFranchisePoints,
+    required this.spentFranchisePoints,
+    required this.franchisePerkLevels,
+    required this.franchiseCount,
+    required this.highestStallIndex,
+    required this.isPro,
+    required this.boostExpiresAt,
+    required this.instantCashAvailableAt,
+    required this.claimedAchievementIds,
+    required this.lastSavedAt,
+  });
+
   factory GameState.initial({required DateTime now}) {
-    return GameState(
+    return GameState._raw(
       schemaVersion: currentSchemaVersion,
       coins: 0,
       totalTaps: 0,
@@ -121,33 +142,55 @@ final class GameState {
     Set<String>? claimedAchievementIds,
     DateTime? lastSavedAt,
   }) {
-    return GameState(
+    return GameState._raw(
       schemaVersion: schemaVersion ?? this.schemaVersion,
-      coins: coins ?? this.coins,
-      totalTaps: totalTaps ?? this.totalTaps,
-      totalCoinsThisRun: totalCoinsThisRun ?? this.totalCoinsThisRun,
-      totalCoinsEarnedAllTime:
-          totalCoinsEarnedAllTime ?? this.totalCoinsEarnedAllTime,
-      totalCoinsForPrestige:
-          totalCoinsForPrestige ?? this.totalCoinsForPrestige,
-      upgradeLevels: upgradeLevels ?? this.upgradeLevels,
-      totalUpgradesBought: totalUpgradesBought ?? this.totalUpgradesBought,
-      unspentFranchisePoints:
-          unspentFranchisePoints ?? this.unspentFranchisePoints,
-      spentFranchisePoints: spentFranchisePoints ?? this.spentFranchisePoints,
-      franchisePerkLevels: franchisePerkLevels ?? this.franchisePerkLevels,
-      franchiseCount: franchiseCount ?? this.franchiseCount,
-      highestStallIndex: highestStallIndex ?? this.highestStallIndex,
+      coins: coins != null ? _sanitizeDouble(coins) : this.coins,
+      totalTaps: totalTaps != null ? math.max(0, totalTaps) : this.totalTaps,
+      totalCoinsThisRun: totalCoinsThisRun != null
+          ? _sanitizeDouble(totalCoinsThisRun)
+          : this.totalCoinsThisRun,
+      totalCoinsEarnedAllTime: totalCoinsEarnedAllTime != null
+          ? _sanitizeDouble(totalCoinsEarnedAllTime)
+          : this.totalCoinsEarnedAllTime,
+      totalCoinsForPrestige: totalCoinsForPrestige != null
+          ? _sanitizeDouble(totalCoinsForPrestige)
+          : this.totalCoinsForPrestige,
+      upgradeLevels: upgradeLevels != null
+          ? Map<String, int>.unmodifiable(upgradeLevels)
+          : this.upgradeLevels,
+      totalUpgradesBought: totalUpgradesBought != null
+          ? math.max(0, totalUpgradesBought)
+          : this.totalUpgradesBought,
+      unspentFranchisePoints: unspentFranchisePoints != null
+          ? math.max(0, unspentFranchisePoints)
+          : this.unspentFranchisePoints,
+      spentFranchisePoints: spentFranchisePoints != null
+          ? math.max(0, spentFranchisePoints)
+          : this.spentFranchisePoints,
+      franchisePerkLevels: franchisePerkLevels != null
+          ? Map<String, int>.unmodifiable(franchisePerkLevels)
+          : this.franchisePerkLevels,
+      franchiseCount: franchiseCount != null
+          ? math.max(0, franchiseCount)
+          : this.franchiseCount,
+      highestStallIndex: highestStallIndex != null
+          ? math.max(0, highestStallIndex)
+          : this.highestStallIndex,
       isPro: isPro ?? this.isPro,
       boostExpiresAt: clearBoostExpiresAt
           ? null
-          : (boostExpiresAt ?? this.boostExpiresAt),
+          : (boostExpiresAt != null
+                ? boostExpiresAt.toUtc()
+                : this.boostExpiresAt),
       instantCashAvailableAt: clearInstantCashAvailableAt
           ? null
-          : (instantCashAvailableAt ?? this.instantCashAvailableAt),
-      claimedAchievementIds:
-          claimedAchievementIds ?? this.claimedAchievementIds,
-      lastSavedAt: lastSavedAt ?? this.lastSavedAt,
+          : (instantCashAvailableAt != null
+                ? instantCashAvailableAt.toUtc()
+                : this.instantCashAvailableAt),
+      claimedAchievementIds: claimedAchievementIds != null
+          ? Set<String>.unmodifiable(claimedAchievementIds)
+          : this.claimedAchievementIds,
+      lastSavedAt: lastSavedAt != null ? lastSavedAt.toUtc() : this.lastSavedAt,
     );
   }
 

@@ -69,6 +69,7 @@ class _StallScreenState extends ConsumerState<StallScreen>
 
   void _handleTap({bool fromStall = false}) {
     final prevState = ref.read(gameControllerProvider);
+    final controller = ref.read(gameControllerProvider.notifier);
     final prevCombo = ref.read(comboProvider);
     final now = ref.read(clockProvider).now();
     final nextCombo = (prevCombo + 1).clamp(0, 10);
@@ -76,9 +77,11 @@ class _StallScreenState extends ConsumerState<StallScreen>
       prevState,
       now,
       combo: nextCombo,
+      baseTapCoins: controller.cachedBaseTapCoins,
+      permanentMultiplier: controller.cachedPermanentMultiplier,
     );
 
-    ref.read(gameControllerProvider.notifier).tap();
+    controller.tap();
     unawaited(_bounceController.forward(from: 0));
     _spawnFloatingReward(expectedReward, alternateSide: fromStall);
   }
@@ -219,7 +222,7 @@ class _StallTopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final coins = ref.watch(coinsProvider);
+    final coins = ref.watch(coinDisplayProvider);
     final cps = ref.watch(cpsProvider);
     final remaining = ref.watch(boostRemainingProvider);
     final boostActive = remaining > Duration.zero;
@@ -232,9 +235,18 @@ class _StallTopBar extends ConsumerWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: ChaiCoinBalancePill(
-                balanceText: NumberFormatter.format(coins),
-                rateText: '+${NumberFormatter.format(cps)} / sec',
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: coins),
+                duration: cps > 0
+                    ? const Duration(milliseconds: 95)
+                    : Duration.zero,
+                curve: Curves.linear,
+                builder: (context, animatedCoins, _) {
+                  return ChaiCoinBalancePill(
+                    balanceText: NumberFormatter.format(animatedCoins),
+                    rateText: '+${NumberFormatter.format(cps)} / sec',
+                  );
+                },
               ),
             ),
           ),
@@ -388,14 +400,14 @@ class _CityProgressSection extends ConsumerWidget {
       gameControllerProvider.select(
         (s) => (
           stallIndex: s.highestStallIndex,
-          allTimeCoins: s.totalCoinsEarnedAllTime,
+          step: _computeSubStep(s.highestStallIndex, s.totalCoinsEarnedAllTime),
         ),
       ),
     );
 
     final safeIndex = slice.stallIndex.clamp(0, StallLocations.all.length - 1);
     final location = StallLocations.all[safeIndex];
-    final currentStep = _computeSubStep(safeIndex, slice.allTimeCoins);
+    final currentStep = slice.step;
 
     return ChaiCityProgressBanner(
       label: '${location.city} - Stall $currentStep/5',

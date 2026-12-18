@@ -31,6 +31,18 @@ final class GameController extends Notifier<GameState> {
   late DateTime _lastTickAt;
   double? _pendingOfflineBonus;
   bool _claimingOfflineBonus = false;
+  late double _baseCps;
+  late double _baseTapCoins;
+  late double _permanentMultiplier;
+
+  /// Cached base coins/sec (sum of CPS upgrades before multipliers).
+  double get cachedBaseCps => _baseCps;
+
+  /// Cached base coins/tap (before multipliers and combo).
+  double get cachedBaseTapCoins => _baseTapCoins;
+
+  /// Cached permanent multiplier (upgrades, prestige, perks, Pro; excludes ad boost).
+  double get cachedPermanentMultiplier => _permanentMultiplier;
 
   /// Pending 2x offline bonus coins available for the current Welcome Back prompt.
   double? get pendingOfflineBonus => _pendingOfflineBonus;
@@ -68,7 +80,15 @@ final class GameController extends Notifier<GameState> {
       _autosaveTimer?.cancel();
     });
 
-    return initial ?? GameState.initial(now: _lastTickAt);
+    final initialState = initial ?? GameState.initial(now: _lastTickAt);
+    _recomputeDerivedRates(initialState);
+    return initialState;
+  }
+
+  void _recomputeDerivedRates(GameState target) {
+    _baseCps = GameEngine.calculateBaseCps(target);
+    _baseTapCoins = GameEngine.calculateBaseTapCoins(target);
+    _permanentMultiplier = GameEngine.calculatePermanentMultiplier(target);
   }
 
   /// Advances simulation using elapsed time from the injectable [Clock].
@@ -80,8 +100,14 @@ final class GameController extends Notifier<GameState> {
 
     // Clamp single-tick delta so debugger pauses don't duplicate offline earnings.
     final dtSeconds = (elapsedMs / 1000.0).clamp(0.0, 1.0);
-    final next = GameEngine.tick(state, dtSeconds: dtSeconds, now: now);
-    if (!identical(next, state) && next != state) {
+    final next = GameEngine.tick(
+      state,
+      dtSeconds: dtSeconds,
+      now: now,
+      baseCps: _baseCps,
+      permanentMultiplier: _permanentMultiplier,
+    );
+    if (!identical(next, state)) {
       state = next;
     }
   }
@@ -89,15 +115,22 @@ final class GameController extends Notifier<GameState> {
   void tap() {
     final now = ref.read(clockProvider).now();
     final combo = ref.read(comboProvider.notifier).registerTap();
-    state = GameEngine.tap(state, now: now, combo: combo);
+    state = GameEngine.tap(
+      state,
+      now: now,
+      combo: combo,
+      baseTapCoins: _baseTapCoins,
+      permanentMultiplier: _permanentMultiplier,
+    );
     unawaited(ref.read(audioServiceProvider).playTap());
     unawaited(ref.read(hapticsServiceProvider).lightImpact());
   }
 
   bool buyUpgrade(String upgradeId, {BuyMode mode = BuyMode.x1}) {
     final next = GameEngine.buyUpgrade(state, upgradeId: upgradeId, mode: mode);
-    if (next == state) return false;
+    if (identical(next, state)) return false;
 
+    _recomputeDerivedRates(next);
     state = next;
     unawaited(ref.read(audioServiceProvider).playUpgrade());
     unawaited(ref.read(hapticsServiceProvider).mediumImpact());
@@ -115,7 +148,10 @@ final class GameController extends Notifier<GameState> {
     if (!rewarded) return false;
 
     final now = ref.read(clockProvider).now();
-    state = GameEngine.activateAdBoost(state, now: now);
+    final next = GameEngine.activateAdBoost(state, now: now);
+    if (identical(next, state)) return false;
+
+    state = next;
     unawaited(
       ref.read(analyticsServiceProvider).logEvent('ad_boost_activated'),
     );
@@ -126,7 +162,12 @@ final class GameController extends Notifier<GameState> {
   Future<bool> claimInstantCash() async {
     final nowBeforeAd = ref.read(clockProvider).now();
     if (!GameEngine.isInstantCashAvailable(state, nowBeforeAd) ||
-        GameEngine.calculateInstantCashAmount(state) <= 0) {
+        GameEngine.calculateInstantCashAmount(
+              state,
+              baseCps: _baseCps,
+              permanentMultiplier: _permanentMultiplier,
+            ) <=
+            0) {
       return false;
     }
 
@@ -134,8 +175,13 @@ final class GameController extends Notifier<GameState> {
     if (!rewarded) return false;
 
     final now = ref.read(clockProvider).now();
-    final next = GameEngine.grantInstantCash(state, now: now);
-    if (next == state) return false;
+    final next = GameEngine.grantInstantCash(
+      state,
+      now: now,
+      baseCps: _baseCps,
+      permanentMultiplier: _permanentMultiplier,
+    );
+    if (identical(next, state)) return false;
 
     state = next;
     unawaited(ref.read(audioServiceProvider).playCoin());
@@ -150,7 +196,11 @@ final class GameController extends Notifier<GameState> {
     final ok = await ref.read(purchaseServiceProvider).purchasePro();
     if (!ok) return false;
 
-    state = GameEngine.unlockPro(state);
+    final next = GameEngine.unlockPro(state);
+    if (!identical(next, state)) {
+      _recomputeDerivedRates(next);
+      state = next;
+    }
     unawaited(ref.read(analyticsServiceProvider).logEvent('pro_unlocked'));
     await saveNow();
     return true;
@@ -163,6 +213,7 @@ final class GameController extends Notifier<GameState> {
     final next = GameEngine.unlockPro(state);
     if (identical(next, state)) return true;
 
+    _recomputeDerivedRates(next);
     state = next;
     unawaited(ref.read(analyticsServiceProvider).logEvent('pro_restored'));
     await saveNow();
@@ -205,9 +256,10 @@ final class GameController extends Notifier<GameState> {
   bool performFranchise() {
     final now = ref.read(clockProvider).now();
     final next = GameEngine.performFranchise(state, now: now);
-    if (next == state) return false;
+    if (identical(next, state)) return false;
 
     ref.read(comboProvider.notifier).reset();
+    _recomputeDerivedRates(next);
     state = next;
     unawaited(ref.read(analyticsServiceProvider).logEvent('franchise_reset'));
     unawaited(saveNow());
@@ -216,7 +268,8 @@ final class GameController extends Notifier<GameState> {
 
   bool buyFranchisePerk(String perkId) {
     final next = GameEngine.buyFranchisePerk(state, perkId: perkId);
-    if (next == state) return false;
+    if (identical(next, state)) return false;
+    _recomputeDerivedRates(next);
     state = next;
     return true;
   }
@@ -226,7 +279,7 @@ final class GameController extends Notifier<GameState> {
       state,
       achievementId: achievementId,
     );
-    if (next == state) return false;
+    if (identical(next, state)) return false;
 
     state = next;
     unawaited(ref.read(audioServiceProvider).playCoin());

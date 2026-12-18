@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import '../../../core/constants/app_constants.dart';
 import '../../achievements/domain/achievement_catalog.dart';
 import '../../achievements/domain/achievement_definition.dart';
@@ -70,28 +68,54 @@ abstract final class GameEngine {
     return diff.isNegative ? Duration.zero : diff;
   }
 
-  static double calculateTotalMultiplier(GameState state, DateTime now) {
+  static double calculateTotalMultiplier(
+    GameState state,
+    DateTime now, {
+    double? permanentMultiplier,
+  }) {
     final adMult = isBoostActive(state, now) ? 2.0 : 1.0;
-    return calculatePermanentMultiplier(state) * adMult;
+    return (permanentMultiplier ?? calculatePermanentMultiplier(state)) *
+        adMult;
   }
 
-  static double calculateEffectiveCps(GameState state, DateTime now) {
-    return calculateBaseCps(state) * calculateTotalMultiplier(state, now);
+  static double calculateEffectiveCps(
+    GameState state,
+    DateTime now, {
+    double? baseCps,
+    double? permanentMultiplier,
+  }) {
+    return (baseCps ?? calculateBaseCps(state)) *
+        calculateTotalMultiplier(
+          state,
+          now,
+          permanentMultiplier: permanentMultiplier,
+        );
   }
 
-  static double calculateOfflineCps(GameState state) {
-    return calculateBaseCps(state) * calculatePermanentMultiplier(state);
+  static double calculateOfflineCps(
+    GameState state, {
+    double? baseCps,
+    double? permanentMultiplier,
+  }) {
+    return (baseCps ?? calculateBaseCps(state)) *
+        (permanentMultiplier ?? calculatePermanentMultiplier(state));
   }
 
   static double calculateTapCoins(
     GameState state,
     DateTime now, {
     int combo = 0,
+    double? baseTapCoins,
+    double? permanentMultiplier,
   }) {
     final clampedCombo = combo.clamp(0, AppConstants.maxCombo);
     final comboMult = 1.0 + clampedCombo * AppConstants.comboBonusPerStack;
-    return calculateBaseTapCoins(state) *
-        calculateTotalMultiplier(state, now) *
+    return (baseTapCoins ?? calculateBaseTapCoins(state)) *
+        calculateTotalMultiplier(
+          state,
+          now,
+          permanentMultiplier: permanentMultiplier,
+        ) *
         comboMult;
   }
 
@@ -99,6 +123,8 @@ abstract final class GameEngine {
     GameState state, {
     required double dtSeconds,
     required DateTime now,
+    double? baseCps,
+    double? permanentMultiplier,
   }) {
     final clearExpiredBoost =
         state.boostExpiresAt != null && !isBoostActive(state, now);
@@ -109,20 +135,40 @@ abstract final class GameEngine {
           : state;
     }
 
-    final earned = calculateEffectiveCps(state, now) * dtSeconds;
+    final earned =
+        calculateEffectiveCps(
+          state,
+          now,
+          baseCps: baseCps,
+          permanentMultiplier: permanentMultiplier,
+        ) *
+        dtSeconds;
     if (earned.isNaN || earned <= 0) {
       return clearExpiredBoost
           ? state.copyWith(clearBoostExpiresAt: true)
           : state;
     }
 
+    final nextCoins = _addCoins(state.coins, earned);
+    final nextRun = _addCoins(state.totalCoinsThisRun, earned);
     final nextAllTime = _addCoins(state.totalCoinsEarnedAllTime, earned);
+    final nextPrestige = _addCoins(state.totalCoinsForPrestige, earned);
+    final nextStall = _nextHighestStall(state, nextAllTime);
+    if (!clearExpiredBoost &&
+        nextCoins == state.coins &&
+        nextRun == state.totalCoinsThisRun &&
+        nextAllTime == state.totalCoinsEarnedAllTime &&
+        nextPrestige == state.totalCoinsForPrestige &&
+        nextStall == state.highestStallIndex) {
+      return state;
+    }
+
     return state.copyWith(
-      coins: _addCoins(state.coins, earned),
-      totalCoinsThisRun: _addCoins(state.totalCoinsThisRun, earned),
+      coins: nextCoins,
+      totalCoinsThisRun: nextRun,
       totalCoinsEarnedAllTime: nextAllTime,
-      totalCoinsForPrestige: _addCoins(state.totalCoinsForPrestige, earned),
-      highestStallIndex: _nextHighestStall(state, nextAllTime),
+      totalCoinsForPrestige: nextPrestige,
+      highestStallIndex: nextStall,
       clearBoostExpiresAt: clearExpiredBoost,
     );
   }
@@ -131,8 +177,16 @@ abstract final class GameEngine {
     GameState state, {
     required DateTime now,
     int combo = 0,
+    double? baseTapCoins,
+    double? permanentMultiplier,
   }) {
-    final earned = calculateTapCoins(state, now, combo: combo);
+    final earned = calculateTapCoins(
+      state,
+      now,
+      combo: combo,
+      baseTapCoins: baseTapCoins,
+      permanentMultiplier: permanentMultiplier,
+    );
     final nextAllTime = _addCoins(state.totalCoinsEarnedAllTime, earned);
     return state.copyWith(
       coins: _addCoins(state.coins, earned),
@@ -176,6 +230,7 @@ abstract final class GameEngine {
     required DateTime now,
     Duration duration = AppConstants.adBoostDuration,
   }) {
+    if (duration <= Duration.zero) return state;
     final safeNow = now.toUtc();
     final base = isBoostActive(state, safeNow)
         ? state.boostExpiresAt!
@@ -187,8 +242,15 @@ abstract final class GameEngine {
   static double calculateInstantCashAmount(
     GameState state, {
     Duration duration = AppConstants.instantCashDuration,
+    double? baseCps,
+    double? permanentMultiplier,
   }) {
-    return calculateOfflineCps(state) * duration.inSeconds;
+    return calculateOfflineCps(
+          state,
+          baseCps: baseCps,
+          permanentMultiplier: permanentMultiplier,
+        ) *
+        duration.inSeconds;
   }
 
   static bool isInstantCashAvailable(GameState state, DateTime now) {
@@ -208,11 +270,18 @@ abstract final class GameEngine {
     required DateTime now,
     Duration duration = AppConstants.instantCashDuration,
     Duration cooldown = AppConstants.instantCashCooldown,
+    double? baseCps,
+    double? permanentMultiplier,
   }) {
     final safeNow = now.toUtc();
     if (!isInstantCashAvailable(state, safeNow)) return state;
 
-    final amount = calculateInstantCashAmount(state, duration: duration);
+    final amount = calculateInstantCashAmount(
+      state,
+      duration: duration,
+      baseCps: baseCps,
+      permanentMultiplier: permanentMultiplier,
+    );
     if (amount.isNaN || amount <= 0) return state;
     final nextAllTime = _addCoins(state.totalCoinsEarnedAllTime, amount);
     return state.copyWith(
@@ -276,17 +345,37 @@ abstract final class GameEngine {
     GameState state,
     AchievementDefinition achievement,
   ) {
+    return achievementProgressFromValues(
+      achievement: achievement,
+      totalTaps: state.totalTaps,
+      totalCoinsEarnedAllTime: state.totalCoinsEarnedAllTime,
+      totalUpgradesBought: state.totalUpgradesBought,
+      franchiseCount: state.franchiseCount,
+      highestStallIndex: state.highestStallIndex,
+    );
+  }
+
+  /// Evaluates [achievement] progress from primitive metric values so UI
+  /// listeners can select only the relevant fields without watching all of [GameState].
+  static double achievementProgressFromValues({
+    required AchievementDefinition achievement,
+    required int totalTaps,
+    required double totalCoinsEarnedAllTime,
+    required int totalUpgradesBought,
+    required int franchiseCount,
+    required int highestStallIndex,
+  }) {
     switch (achievement.metric) {
       case AchievementMetric.totalTaps:
-        return state.totalTaps.toDouble();
+        return totalTaps.toDouble();
       case AchievementMetric.totalCoinsEarnedAllTime:
-        return state.totalCoinsEarnedAllTime;
+        return totalCoinsEarnedAllTime;
       case AchievementMetric.totalUpgradesBought:
-        return state.totalUpgradesBought.toDouble();
+        return totalUpgradesBought.toDouble();
       case AchievementMetric.franchiseCount:
-        return state.franchiseCount.toDouble();
+        return franchiseCount.toDouble();
       case AchievementMetric.highestStallIndex:
-        return state.highestStallIndex.toDouble();
+        return highestStallIndex.toDouble();
     }
   }
 
@@ -330,8 +419,10 @@ abstract final class GameEngine {
     required DateTime now,
     bool countsForPrestige = true,
   }) {
+    final safeNow = now.toUtc();
     if (earnedCoins.isNaN || earnedCoins <= 0) {
-      return state.copyWith(lastSavedAt: now.toUtc());
+      if (safeNow == state.lastSavedAt) return state;
+      return state.copyWith(lastSavedAt: safeNow);
     }
     final nextAllTime = _addCoins(state.totalCoinsEarnedAllTime, earnedCoins);
     return state.copyWith(
@@ -342,7 +433,7 @@ abstract final class GameEngine {
           ? _addCoins(state.totalCoinsForPrestige, earnedCoins)
           : state.totalCoinsForPrestige,
       highestStallIndex: _nextHighestStall(state, nextAllTime),
-      lastSavedAt: now.toUtc(),
+      lastSavedAt: safeNow,
     );
   }
 
@@ -366,9 +457,16 @@ abstract final class GameEngine {
   }
 
   static int _nextHighestStall(GameState state, double totalCoinsAllTime) {
-    return math.max(
-      state.highestStallIndex,
-      StallLocations.computeHighestIndex(totalCoinsAllTime),
-    );
+    var highest = state.highestStallIndex;
+    final locations = StallLocations.all;
+    if (highest >= locations.length - 1) return highest;
+    if (totalCoinsAllTime < locations[highest + 1].unlockCoinsAllTime) {
+      return highest;
+    }
+    while (highest + 1 < locations.length &&
+        totalCoinsAllTime >= locations[highest + 1].unlockCoinsAllTime) {
+      highest++;
+    }
+    return highest;
   }
 }

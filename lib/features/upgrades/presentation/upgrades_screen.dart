@@ -103,7 +103,7 @@ class _UpgradesHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final coins = ref.watch(coinsProvider);
+    final coins = ref.watch(coinDisplayProvider);
     return ChaiScreenHeader(
       title: 'Upgrades',
       trailing: ChaiCoinBalancePill(

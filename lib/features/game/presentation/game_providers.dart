@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/providers/clock_provider.dart';
 import '../../upgrades/domain/upgrade_calculator.dart';
 import '../../upgrades/domain/upgrade_catalog.dart';
@@ -34,6 +35,71 @@ final class PendingOfflineEarningsNotifier
 final coinsProvider = Provider<double>(
   (ref) => ref.watch(gameControllerProvider.select((s) => s.coins)),
 );
+
+/// Throttled coin balance for HUD display, updating at most ~10 Hz (every 100ms).
+final coinDisplayProvider = NotifierProvider<CoinDisplayNotifier, double>(
+  CoinDisplayNotifier.new,
+);
+
+final class CoinDisplayNotifier extends Notifier<double> {
+  static const Duration _throttleWindow = AppConstants.tickDuration;
+
+  Timer? _windowTimer;
+  double? _pendingCoins;
+  DateTime? _lastEmitClock;
+
+  @override
+  double build() {
+    _windowTimer?.cancel();
+    _windowTimer = null;
+    _pendingCoins = null;
+    _lastEmitClock = null;
+
+    ref.onDispose(() {
+      _windowTimer?.cancel();
+      _windowTimer = null;
+    });
+
+    ref.listen<double>(coinsProvider, (_, next) {
+      final clockNow = ref.read(clockProvider).now();
+      final elapsedByClock = _lastEmitClock != null
+          ? clockNow.difference(_lastEmitClock!)
+          : null;
+
+      if (_windowTimer == null ||
+          (elapsedByClock != null && elapsedByClock >= _throttleWindow)) {
+        _windowTimer?.cancel();
+        _windowTimer = null;
+        _pendingCoins = null;
+        _emit(next, clockNow);
+        _startWindow();
+      } else {
+        _pendingCoins = next;
+      }
+    });
+
+    return ref.read(coinsProvider);
+  }
+
+  void _emit(double value, DateTime clockNow) {
+    _lastEmitClock = clockNow;
+    if (value != state) {
+      state = value;
+    }
+  }
+
+  void _startWindow() {
+    _windowTimer = Timer(_throttleWindow, () {
+      _windowTimer = null;
+      final pending = _pendingCoins;
+      _pendingCoins = null;
+      if (pending != null && pending != state) {
+        _emit(pending, ref.read(clockProvider).now());
+        _startWindow();
+      }
+    });
+  }
+}
 
 /// 1-second pulse used only when a timed boost is active so countdown UIs stay fresh.
 final _boostHeartbeatProvider = StreamProvider<int>((ref) {
@@ -90,8 +156,11 @@ final instantCashAmountProvider = Provider<double>((ref) {
       ),
     ),
   );
+  final controller = ref.read(gameControllerProvider.notifier);
   return GameEngine.calculateInstantCashAmount(
     ref.read(gameControllerProvider),
+    baseCps: controller.cachedBaseCps,
+    permanentMultiplier: controller.cachedPermanentMultiplier,
   );
 });
 
@@ -114,11 +183,17 @@ final cpsProvider = Provider<double>((ref) {
   );
   final now = ref.watch(clockProvider).now();
   final state = ref.read(gameControllerProvider);
+  final controller = ref.read(gameControllerProvider.notifier);
 
   // Use boostActive to ensure recomputation the exact second a boost expires.
   final effectiveNow = boostActive ? now : now;
   assert(rateKey.$5 == state.isPro);
-  return GameEngine.calculateEffectiveCps(state, effectiveNow);
+  return GameEngine.calculateEffectiveCps(
+    state,
+    effectiveNow,
+    baseCps: controller.cachedBaseCps,
+    permanentMultiplier: controller.cachedPermanentMultiplier,
+  );
 });
 
 /// Whether a single level of [upgradeId] can currently be afforded.
