@@ -38,14 +38,23 @@ class _UpgradesScreenState extends ConsumerState<UpgradesScreen> {
       UpgradeCategory.tapPower => const {
         UpgradeCatalog.betterStoveId,
         UpgradeCatalog.chaiMasalaId,
+        UpgradeCatalog.brassKettleId,
       },
       UpgradeCategory.helpers => const {
         UpgradeCatalog.helperRameshId,
         UpgradeCatalog.deliveryBoyId,
+        UpgradeCatalog.railwayKioskId,
+        UpgradeCatalog.collegeCanteenId,
+        UpgradeCatalog.itParkBarId,
       },
       UpgradeCategory.stalls => const {
         UpgradeCatalog.secondCartId,
         UpgradeCatalog.neonSignId,
+        UpgradeCatalog.franchiseBrandingId,
+        UpgradeCatalog.heritageTeahouseId,
+        UpgradeCatalog.highwayDhabaId,
+        UpgradeCatalog.airportLoungeId,
+        UpgradeCatalog.globalRoasteryId,
       },
     };
     return UpgradeCatalog.all

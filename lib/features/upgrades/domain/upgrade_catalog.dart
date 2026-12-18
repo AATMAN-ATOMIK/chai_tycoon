@@ -8,6 +8,15 @@ abstract final class UpgradeCatalog {
   static const String deliveryBoyId = 'delivery_boy';
   static const String secondCartId = 'second_cart';
   static const String neonSignId = 'neon_sign';
+  static const String brassKettleId = 'brass_kettle';
+  static const String railwayKioskId = 'railway_kiosk';
+  static const String collegeCanteenId = 'college_canteen';
+  static const String franchiseBrandingId = 'franchise_branding';
+  static const String itParkBarId = 'it_park_bar';
+  static const String heritageTeahouseId = 'heritage_teahouse';
+  static const String highwayDhabaId = 'highway_dhaba';
+  static const String airportLoungeId = 'airport_lounge';
+  static const String globalRoasteryId = 'global_roastery';
 
   static const List<UpgradeDefinition> all = [
     UpgradeDefinition(
@@ -65,6 +74,92 @@ abstract final class UpgradeCatalog {
       effectPerLevel: 0.10,
       maxLevel: 20,
       sortOrder: 5,
+    ),
+    UpgradeDefinition(
+      id: brassKettleId,
+      name: 'Brass Kettle',
+      description: 'Artisan hand-beaten kettle pours richer cups per tap.',
+      baseCost: 5000,
+      costGrowthRate: 1.18,
+      effectType: UpgradeEffectType.tap,
+      effectPerLevel: 250,
+      sortOrder: 6,
+    ),
+    UpgradeDefinition(
+      id: railwayKioskId,
+      name: 'Railway Kiosk',
+      description: 'Serves dawn commuters at the bustling platform.',
+      baseCost: 30000,
+      effectType: UpgradeEffectType.cps,
+      effectPerLevel: 980,
+      sortOrder: 7,
+    ),
+    UpgradeDefinition(
+      id: collegeCanteenId,
+      name: 'College Canteen',
+      description: 'Keeps hostelers fueled through exam season.',
+      baseCost: 270000,
+      effectType: UpgradeEffectType.cps,
+      effectPerLevel: 7000,
+      sortOrder: 8,
+    ),
+    UpgradeDefinition(
+      id: franchiseBrandingId,
+      name: 'Signature Branding',
+      description:
+          'Iconic kulhad cups boost all stall income by +15% per level.',
+      baseCost: 500000,
+      costGrowthRate: 1.75,
+      effectType: UpgradeEffectType.incomeMultiplier,
+      effectPerLevel: 0.15,
+      maxLevel: 15,
+      sortOrder: 9,
+    ),
+    UpgradeDefinition(
+      id: itParkBarId,
+      name: 'Tech Park Chai Bar',
+      description: 'Supplies artisanal chai to busy software campuses.',
+      baseCost: 2400000,
+      effectType: UpgradeEffectType.cps,
+      effectPerLevel: 50000,
+      sortOrder: 10,
+    ),
+    UpgradeDefinition(
+      id: heritageTeahouseId,
+      name: 'Heritage Teahouse',
+      description: 'Marble tables, bun maska, and round-the-clock patrons.',
+      baseCost: 22000000,
+      effectType: UpgradeEffectType.cps,
+      effectPerLevel: 360000,
+      sortOrder: 11,
+    ),
+    UpgradeDefinition(
+      id: highwayDhabaId,
+      name: 'Highway Chai Dhaba',
+      description: '24/7 pit stop brewing clay-pot masala chai for travelers.',
+      baseCost: 200000000,
+      effectType: UpgradeEffectType.cps,
+      effectPerLevel: 2700000,
+      sortOrder: 12,
+    ),
+    UpgradeDefinition(
+      id: airportLoungeId,
+      name: 'Airport Chai Lounge',
+      description: 'Flagship terminal bar serving flyers before every flight.',
+      baseCost: 1800000000,
+      effectType: UpgradeEffectType.cps,
+      effectPerLevel: 21000000,
+      sortOrder: 13,
+    ),
+    UpgradeDefinition(
+      id: globalRoasteryId,
+      name: 'Global Tea Estate',
+      description:
+          'Direct-trade Assam & Darjeeling estates supplying your empire.',
+      baseCost: 16000000000,
+      effectType: UpgradeEffectType.cps,
+      effectPerLevel: 170000000,
+      sortOrder: 14,
     ),
   ];
 
