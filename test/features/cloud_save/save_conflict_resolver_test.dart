@@ -29,24 +29,27 @@ void main() {
   }
 
   group('SaveConflictResolver', () {
-    test('higher franchiseCount wins automatically even if device clock is older', () {
-      final local = makeState(
-        savedAt: earlier,
-        franchiseCount: 3,
-        totalCoinsForPrestige: 5000,
-      );
-      final remote = makeState(
-        savedAt: later,
-        franchiseCount: 1,
-        totalCoinsForPrestige: 4000,
-      );
+    test(
+      'higher franchiseCount wins automatically even if device clock is older',
+      () {
+        final local = makeState(
+          savedAt: earlier,
+          franchiseCount: 3,
+          totalCoinsForPrestige: 5000,
+        );
+        final remote = makeState(
+          savedAt: later,
+          franchiseCount: 1,
+          totalCoinsForPrestige: 4000,
+        );
 
-      final decision = SaveConflictResolver.resolve(
-        local: local,
-        remote: remote,
-      );
-      expect(decision.outcome, CloudConflictOutcome.useLocal);
-    });
+        final decision = SaveConflictResolver.resolve(
+          local: local,
+          remote: remote,
+        );
+        expect(decision.outcome, CloudConflictOutcome.useLocal);
+      },
+    );
 
     test('remote higher franchiseCount wins automatically ignoring newer local clock', () {
       final local = makeState(
@@ -128,25 +131,28 @@ void main() {
       expect(decision.outcome, CloudConflictOutcome.needsUserChoice);
     });
 
-    test('trailing franchise save with extra unique achievements asks user', () {
-      final local = makeState(
-        savedAt: earlier,
-        franchiseCount: 2,
-        totalCoinsForPrestige: 100000,
-      );
-      final remote = makeState(
-        savedAt: later,
-        franchiseCount: 1,
-        totalCoinsForPrestige: 90000,
-        claimedAchievementIds: {'tap_master'},
-      );
+    test(
+      'trailing franchise save with extra unique achievements asks user',
+      () {
+        final local = makeState(
+          savedAt: earlier,
+          franchiseCount: 2,
+          totalCoinsForPrestige: 100000,
+        );
+        final remote = makeState(
+          savedAt: later,
+          franchiseCount: 1,
+          totalCoinsForPrestige: 90000,
+          claimedAchievementIds: {'tap_master'},
+        );
 
-      final decision = SaveConflictResolver.resolve(
-        local: local,
-        remote: remote,
-      );
-      expect(decision.outcome, CloudConflictOutcome.needsUserChoice);
-    });
+        final decision = SaveConflictResolver.resolve(
+          local: local,
+          remote: remote,
+        );
+        expect(decision.outcome, CloudConflictOutcome.needsUserChoice);
+      },
+    );
 
     test('identical progress resolves cleanly without prompting', () {
       final local = makeState(

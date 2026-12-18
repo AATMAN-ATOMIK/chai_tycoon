@@ -48,37 +48,40 @@ void main() {
       auth.dispose();
     });
 
-    test('pushes dirty save, skips unchanged save even if lastSavedAt changes', () async {
-      final state1 = GameState.initial(now: clock.now()).copyWith(coins: 100);
-      final first = await service.pushIfNeeded(
-        state: state1,
-        trigger: CloudSyncTrigger.paused,
-      );
-      expect(first.type, CloudSyncOutcomeType.pushed);
-      expect(repo.pushCalls, 1);
-      expect(repo.peek('user-1')?.revision, 0);
+    test(
+      'pushes dirty save, skips unchanged save even if lastSavedAt changes',
+      () async {
+        final state1 = GameState.initial(now: clock.now()).copyWith(coins: 100);
+        final first = await service.pushIfNeeded(
+          state: state1,
+          trigger: CloudSyncTrigger.paused,
+        );
+        expect(first.type, CloudSyncOutcomeType.pushed);
+        expect(repo.pushCalls, 1);
+        expect(repo.peek('user-1')?.revision, 0);
 
-      // Only lastSavedAt changed (like a 10s autosave bump): must skip!
-      clock.advance(const Duration(seconds: 10));
-      final timestampOnly = state1.copyWith(lastSavedAt: clock.now());
-      final skipped = await service.pushIfNeeded(
-        state: timestampOnly,
-        trigger: CloudSyncTrigger.paused,
-      );
-      expect(skipped.type, CloudSyncOutcomeType.skipped);
-      expect(repo.pushCalls, 1);
+        // Only lastSavedAt changed (like a 10s autosave bump): must skip!
+        clock.advance(const Duration(seconds: 10));
+        final timestampOnly = state1.copyWith(lastSavedAt: clock.now());
+        final skipped = await service.pushIfNeeded(
+          state: timestampOnly,
+          trigger: CloudSyncTrigger.paused,
+        );
+        expect(skipped.type, CloudSyncOutcomeType.skipped);
+        expect(repo.pushCalls, 1);
 
-      // Real gameplay change pushes with optimistic concurrency revision = 0 -> 1.
-      final state2 = timestampOnly.copyWith(coins: 250);
-      final second = await service.pushIfNeeded(
-        state: state2,
-        trigger: CloudSyncTrigger.paused,
-      );
-      expect(second.type, CloudSyncOutcomeType.pushed);
-      expect(repo.pushCalls, 2);
-      expect(repo.pushedExpectedRevisions, [null, 0]);
-      expect(repo.peek('user-1')?.revision, 1);
-    });
+        // Real gameplay change pushes with optimistic concurrency revision = 0 -> 1.
+        final state2 = timestampOnly.copyWith(coins: 250);
+        final second = await service.pushIfNeeded(
+          state: state2,
+          trigger: CloudSyncTrigger.paused,
+        );
+        expect(second.type, CloudSyncOutcomeType.pushed);
+        expect(repo.pushCalls, 2);
+        expect(repo.pushedExpectedRevisions, [null, 0]);
+        expect(repo.peek('user-1')?.revision, 1);
+      },
+    );
 
     test('periodic trigger is throttled to 5 minutes', () async {
       final state1 = GameState.initial(now: clock.now()).copyWith(coins: 50);
@@ -155,10 +158,7 @@ void main() {
 
     test('exponential backoff doubles delay and caps at maxBackoff', () {
       expect(CloudSyncService.computeBackoff(0), Duration.zero);
-      expect(
-        CloudSyncService.computeBackoff(1),
-        SupabaseConfig.initialBackoff,
-      );
+      expect(CloudSyncService.computeBackoff(1), SupabaseConfig.initialBackoff);
       expect(
         CloudSyncService.computeBackoff(2),
         SupabaseConfig.initialBackoff * 2,
@@ -170,66 +170,65 @@ void main() {
       expect(CloudSyncService.computeBackoff(20), SupabaseConfig.maxBackoff);
     });
 
-    test('never trusts isPro from cloud save when store says false or unavailable', () async {
-      final remoteState = GameState.initial(now: clock.now()).copyWith(
-        franchiseCount: 3,
-        totalCoinsForPrestige: 1000000,
-        isPro: true,
-      );
-      repo.seed(
-        CloudSaveRecord(
-          userId: 'user-1',
-          saveJson: remoteState.toJson(),
-          schemaVersion: remoteState.schemaVersion,
-          revision: 5,
-          franchiseCount: remoteState.franchiseCount,
-          lifetimeScore: 6000,
-          isProClaimed: true,
-        ),
-      );
+    test(
+      'never trusts isPro from cloud save when store says false or unavailable',
+      () async {
+        final remoteState = GameState.initial(now: clock.now()).copyWith(
+          franchiseCount: 3,
+          totalCoinsForPrestige: 1000000,
+          isPro: true,
+        );
+        repo.seed(
+          CloudSaveRecord(
+            userId: 'user-1',
+            saveJson: remoteState.toJson(),
+            schemaVersion: remoteState.schemaVersion,
+            revision: 5,
+            franchiseCount: remoteState.franchiseCount,
+            lifetimeScore: 6000,
+            isProClaimed: true,
+          ),
+        );
 
-      final local = GameState.initial(now: clock.now());
+        final local = GameState.initial(now: clock.now());
 
-      // Case 1: store explicitly says NOT owned.
-      purchases.storeAvailable = true;
-      purchases.purchased = false;
-      final pulled1 = await service.pullAndReconcile(local: local);
-      expect(pulled1.type, CloudSyncOutcomeType.appliedRemote);
-      expect(pulled1.remoteState?.franchiseCount, 3);
-      expect(pulled1.remoteState?.isPro, isFalse);
+        // Case 1: store explicitly says NOT owned.
+        purchases.storeAvailable = true;
+        purchases.purchased = false;
+        final pulled1 = await service.pullAndReconcile(local: local);
+        expect(pulled1.type, CloudSyncOutcomeType.appliedRemote);
+        expect(pulled1.remoteState?.franchiseCount, 3);
+        expect(pulled1.remoteState?.isPro, isFalse);
 
-      // Case 2: store unreachable / offline -> still false from cloud!
-      purchases.storeAvailable = false;
-      final pulled2 = await service.pullAndReconcile(
-        local: local,
-        forceReplaceLocal: true,
-      );
-      expect(pulled2.type, CloudSyncOutcomeType.appliedRemote);
-      expect(pulled2.remoteState?.isPro, isFalse);
+        // Case 2: store unreachable / offline -> still false from cloud!
+        purchases.storeAvailable = false;
+        final pulled2 = await service.pullAndReconcile(
+          local: local,
+          forceReplaceLocal: true,
+        );
+        expect(pulled2.type, CloudSyncOutcomeType.appliedRemote);
+        expect(pulled2.remoteState?.isPro, isFalse);
 
-      // Case 3: store confirms owned -> true!
-      purchases.storeAvailable = true;
-      purchases.purchased = true;
-      final pulled3 = await service.pullAndReconcile(
-        local: local,
-        forceReplaceLocal: true,
-      );
-      expect(pulled3.type, CloudSyncOutcomeType.appliedRemote);
-      expect(pulled3.remoteState?.isPro, isTrue);
-    });
+        // Case 3: store confirms owned -> true!
+        purchases.storeAvailable = true;
+        purchases.purchased = true;
+        final pulled3 = await service.pullAndReconcile(
+          local: local,
+          forceReplaceLocal: true,
+        );
+        expect(pulled3.type, CloudSyncOutcomeType.appliedRemote);
+        expect(pulled3.remoteState?.isPro, isTrue);
+      },
+    );
 
     test('optimistic concurrency conflict resolves automatically or returns choice', () async {
-      final base = GameState.initial(now: clock.now()).copyWith(
-        franchiseCount: 1,
-        totalCoinsForPrestige: 10000,
-      );
+      final base = GameState.initial(now: clock.now())
+          .copyWith(franchiseCount: 1, totalCoinsForPrestige: 10000);
       await service.pushIfNeeded(state: base, trigger: CloudSyncTrigger.paused);
       expect(repo.peek('user-1')?.revision, 0);
 
       // Simulate another device advancing revision to 1 with diverging achievements.
-      final otherDevice = base.copyWith(
-        claimedAchievementIds: {'gear_up'},
-      );
+      final otherDevice = base.copyWith(claimedAchievementIds: {'gear_up'});
       repo.seed(
         CloudSaveRecord(
           userId: 'user-1',

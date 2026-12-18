@@ -404,10 +404,7 @@ final class GameController extends Notifier<GameState> {
   Future<void> verifyProEntitlementOnLaunch() async {
     final verified = await ref
         .read(cloudSyncServiceProvider)
-        .resolveVerifiedIsPro(
-          currentLocalIsPro: state.isPro,
-          fromCloud: false,
-        );
+        .resolveVerifiedIsPro(currentLocalIsPro: state.isPro, fromCloud: false);
     final next = GameEngine.setPro(state, isPro: verified);
     if (!identical(next, state)) {
       _recomputeDerivedRates(next);

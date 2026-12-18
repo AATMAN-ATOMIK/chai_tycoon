@@ -105,7 +105,10 @@ final class FakeAuthService implements AuthService {
       email: '${provider.name}@example.com',
     );
     _setSession(updated);
-    return LinkIdentityResult(status: LinkIdentityStatus.linked, provider: provider);
+    return LinkIdentityResult(
+      status: LinkIdentityStatus.linked,
+      provider: provider,
+    );
   }
 
   @override
@@ -114,7 +117,8 @@ final class FakeAuthService implements AuthService {
   ) async {
     signInCalls.add(provider);
     if (!enabled || offline || shouldFailSignIn) return null;
-    final userId = existingProviderUserIds[provider] ?? 'linked-${provider.name}';
+    final userId =
+        existingProviderUserIds[provider] ?? 'linked-${provider.name}';
     final next = AuthSessionInfo(
       userId: userId,
       isAnonymous: false,

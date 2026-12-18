@@ -68,8 +68,7 @@ abstract final class SaveConflictResolver {
       if (trailingHasUniqueAchievements || trailingHasMorePrestigeCoins) {
         return const SaveConflictDecision(
           outcome: CloudConflictOutcome.needsUserChoice,
-          reason:
-              'One save has more franchises while the other has unique progress.',
+          reason: 'One save has more franchises while the other has unique progress.',
         );
       }
 

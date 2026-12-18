@@ -19,11 +19,7 @@ enum CloudPushStatus {
 }
 
 final class CloudPushResult {
-  const CloudPushResult({
-    required this.status,
-    this.record,
-    this.errorMessage,
-  });
+  const CloudPushResult({required this.status, this.record, this.errorMessage});
 
   final CloudPushStatus status;
 

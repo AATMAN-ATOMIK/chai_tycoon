@@ -71,7 +71,8 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
         setState(() => _feedback = 'Offline. Try linking when connected.');
       case LinkIdentityStatus.failed:
         setState(
-          () => _feedback = result.message ?? 'Could not link account right now.',
+          () =>
+              _feedback = result.message ?? 'Could not link account right now.',
         );
     }
   }
@@ -204,9 +205,8 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
             const SizedBox(height: 4),
             Text(
               _syncLabel(syncStatus),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: AppColors.chaiBrown),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.chaiBrown),
             ),
             if (configured) ...[
               const SizedBox(height: 6),
@@ -252,9 +252,8 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
               const SizedBox(height: 6),
               Text(
                 _feedback!,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: AppColors.deepBrown),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppColors.deepBrown),
               ),
             ],
           ],

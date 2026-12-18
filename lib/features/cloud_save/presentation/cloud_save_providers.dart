@@ -67,8 +67,7 @@ final pendingSaveConflictProvider =
       PendingSaveConflictNotifier.new,
     );
 
-final class PendingSaveConflictNotifier
-    extends Notifier<PendingSaveConflict?> {
+final class PendingSaveConflictNotifier extends Notifier<PendingSaveConflict?> {
   @override
   PendingSaveConflict? build() => null;
 
