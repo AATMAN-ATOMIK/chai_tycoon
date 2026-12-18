@@ -42,7 +42,7 @@ Future<void> bootstrap() async {
     try {
       await Supabase.initialize(
         url: SupabaseConfig.url,
-        anonKey: SupabaseConfig.anonKey,
+        publishableKey: SupabaseConfig.anonKey,
       ).timeout(SupabaseConfig.requestTimeout);
       final client = Supabase.instance.client;
       authService = SupabaseAuthService(client);

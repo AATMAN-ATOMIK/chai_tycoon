@@ -16,7 +16,8 @@ abstract final class ScoreCalculator {
     if (!log10.isFinite || log10 <= 0.0) {
       return 0;
     }
-    final score = (log10 * scale).floor();
+    // Add tiny epsilon to counteract IEEE-754 log(1000)/ln(10) = 2.9999999999999996.
+    final score = (log10 * scale + 1e-9).floor();
     return score.clamp(0, maxValidScore);
   }
 }

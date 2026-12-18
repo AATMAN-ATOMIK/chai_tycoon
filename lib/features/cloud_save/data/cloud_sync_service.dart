@@ -161,17 +161,13 @@ final class CloudSyncOutcome {
 /// exponential backoff, conflict resolution, and Pro entitlement re-verification.
 final class CloudSyncService {
   CloudSyncService({
-    required StorageService storage,
-    required AuthService auth,
-    required CloudSaveRepository repository,
-    required PurchaseService purchases,
-    required Clock clock,
+    required this._storage,
+    required this._auth,
+    required this._repository,
+    required this._purchases,
+    required this._clock,
     this.isConfigured = true,
-  }) : _storage = storage,
-       _auth = auth,
-       _repository = repository,
-       _purchases = purchases,
-       _clock = clock;
+  });
 
   final StorageService _storage;
   final AuthService _auth;
@@ -350,7 +346,7 @@ final class CloudSyncService {
         local: local,
         remote: remoteState,
       );
-      return _applyConflictDecision(
+      return await _applyConflictDecision(
         userId: session.userId,
         local: local,
         remoteRecord: remote,
@@ -493,7 +489,7 @@ final class CloudSyncService {
             local: state,
             remote: remoteState,
           );
-          return _applyConflictDecision(
+          return await _applyConflictDecision(
             userId: session.userId,
             local: state,
             remoteRecord: remote,
