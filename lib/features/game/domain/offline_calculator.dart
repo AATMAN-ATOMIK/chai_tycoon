@@ -38,7 +38,10 @@ abstract final class OfflineCalculator {
     final capped = rawAway > maxDuration ? maxDuration : rawAway;
     final safeCps = (cps.isNaN || cps.isInfinite || cps < 0) ? 0.0 : cps;
     final elapsedSeconds = capped.inMilliseconds / 1000.0;
-    final earned = safeCps * elapsedSeconds;
+    final rawEarned = safeCps * elapsedSeconds;
+    final earned = (!rawEarned.isFinite || rawEarned > AppConstants.maxCoins)
+        ? AppConstants.maxCoins
+        : rawEarned;
 
     final shouldShow = rawAway > minThreshold && earned > 0;
 

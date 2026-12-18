@@ -1,10 +1,15 @@
+import 'dart:math' as math;
+
 import 'game_state.dart';
 
 /// Migrates persisted JSON maps across schema versions.
 abstract final class SaveMigration {
   static Map<String, dynamic> migrate(Map<String, dynamic> rawJson) {
     final copy = Map<String, dynamic>.from(rawJson);
-    final version = (copy['schemaVersion'] as num?)?.toInt() ?? 0;
+    final rawVersion = copy['schemaVersion'];
+    final version = rawVersion is num && rawVersion.toDouble().isFinite
+        ? rawVersion.toInt()
+        : 0;
 
     if (version < 1) {
       copy['schemaVersion'] = 1;
@@ -15,8 +20,9 @@ abstract final class SaveMigration {
       var levelsSum = 0;
       if (rawLevels is Map) {
         for (final entry in rawLevels.entries) {
-          if (entry.value is num) {
-            levelsSum += (entry.value as num).toInt();
+          final value = entry.value;
+          if (value is num && value.toDouble().isFinite) {
+            levelsSum += math.max(0, value.toInt());
           }
         }
       }

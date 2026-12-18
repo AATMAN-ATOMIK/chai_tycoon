@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -233,9 +234,18 @@ final class GameController extends Notifier<GameState> {
   }
 
   Future<void> saveNow() async {
-    final now = ref.read(clockProvider).now();
-    final stamped = state.copyWith(lastSavedAt: now);
-    state = stamped;
-    await ref.read(gameSaveRepositoryProvider).save(stamped);
+    try {
+      final now = ref.read(clockProvider).now();
+      final stamped = state.copyWith(lastSavedAt: now);
+      state = stamped;
+      await ref.read(gameSaveRepositoryProvider).save(stamped);
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to save game state',
+        name: 'GameController',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 }

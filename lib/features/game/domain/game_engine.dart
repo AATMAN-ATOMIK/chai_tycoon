@@ -103,25 +103,25 @@ abstract final class GameEngine {
     final clearExpiredBoost =
         state.boostExpiresAt != null && !isBoostActive(state, now);
 
-    if (dtSeconds <= 0) {
+    if (!dtSeconds.isFinite || dtSeconds <= 0) {
       return clearExpiredBoost
           ? state.copyWith(clearBoostExpiresAt: true)
           : state;
     }
 
     final earned = calculateEffectiveCps(state, now) * dtSeconds;
-    if (earned <= 0) {
+    if (earned.isNaN || earned <= 0) {
       return clearExpiredBoost
           ? state.copyWith(clearBoostExpiresAt: true)
           : state;
     }
 
-    final nextAllTime = state.totalCoinsEarnedAllTime + earned;
+    final nextAllTime = _addCoins(state.totalCoinsEarnedAllTime, earned);
     return state.copyWith(
-      coins: state.coins + earned,
-      totalCoinsThisRun: state.totalCoinsThisRun + earned,
+      coins: _addCoins(state.coins, earned),
+      totalCoinsThisRun: _addCoins(state.totalCoinsThisRun, earned),
       totalCoinsEarnedAllTime: nextAllTime,
-      totalCoinsForPrestige: state.totalCoinsForPrestige + earned,
+      totalCoinsForPrestige: _addCoins(state.totalCoinsForPrestige, earned),
       highestStallIndex: _nextHighestStall(state, nextAllTime),
       clearBoostExpiresAt: clearExpiredBoost,
     );
@@ -133,13 +133,13 @@ abstract final class GameEngine {
     int combo = 0,
   }) {
     final earned = calculateTapCoins(state, now, combo: combo);
-    final nextAllTime = state.totalCoinsEarnedAllTime + earned;
+    final nextAllTime = _addCoins(state.totalCoinsEarnedAllTime, earned);
     return state.copyWith(
-      coins: state.coins + earned,
+      coins: _addCoins(state.coins, earned),
       totalTaps: state.totalTaps + 1,
-      totalCoinsThisRun: state.totalCoinsThisRun + earned,
+      totalCoinsThisRun: _addCoins(state.totalCoinsThisRun, earned),
       totalCoinsEarnedAllTime: nextAllTime,
-      totalCoinsForPrestige: state.totalCoinsForPrestige + earned,
+      totalCoinsForPrestige: _addCoins(state.totalCoinsForPrestige, earned),
       highestStallIndex: _nextHighestStall(state, nextAllTime),
     );
   }
@@ -165,7 +165,7 @@ abstract final class GameEngine {
       ..[upgradeId] = currentLevel + quote.count;
 
     return state.copyWith(
-      coins: math.max(0.0, state.coins - quote.cost),
+      coins: _clampCoins(state.coins - quote.cost),
       upgradeLevels: updatedLevels,
       totalUpgradesBought: state.totalUpgradesBought + quote.count,
     );
@@ -213,11 +213,11 @@ abstract final class GameEngine {
     if (!isInstantCashAvailable(state, safeNow)) return state;
 
     final amount = calculateInstantCashAmount(state, duration: duration);
-    if (amount <= 0) return state;
-    final nextAllTime = state.totalCoinsEarnedAllTime + amount;
+    if (amount.isNaN || amount <= 0) return state;
+    final nextAllTime = _addCoins(state.totalCoinsEarnedAllTime, amount);
     return state.copyWith(
-      coins: state.coins + amount,
-      totalCoinsThisRun: state.totalCoinsThisRun + amount,
+      coins: _addCoins(state.coins, amount),
+      totalCoinsThisRun: _addCoins(state.totalCoinsThisRun, amount),
       totalCoinsEarnedAllTime: nextAllTime,
       highestStallIndex: _nextHighestStall(state, nextAllTime),
       instantCashAvailableAt: safeNow.add(cooldown),
@@ -301,13 +301,23 @@ abstract final class GameEngine {
       return state;
     }
 
-    final nextAllTime = state.totalCoinsEarnedAllTime + achievement.rewardCoins;
+    if (achievement.rewardCoins.isNaN || achievement.rewardCoins < 0) {
+      return state;
+    }
+
+    final nextAllTime = _addCoins(
+      state.totalCoinsEarnedAllTime,
+      achievement.rewardCoins,
+    );
     final nextClaimed = Set<String>.from(state.claimedAchievementIds)
       ..add(achievementId);
 
     return state.copyWith(
-      coins: state.coins + achievement.rewardCoins,
-      totalCoinsThisRun: state.totalCoinsThisRun + achievement.rewardCoins,
+      coins: _addCoins(state.coins, achievement.rewardCoins),
+      totalCoinsThisRun: _addCoins(
+        state.totalCoinsThisRun,
+        achievement.rewardCoins,
+      ),
       totalCoinsEarnedAllTime: nextAllTime,
       highestStallIndex: _nextHighestStall(state, nextAllTime),
       claimedAchievementIds: nextClaimed,
@@ -320,20 +330,39 @@ abstract final class GameEngine {
     required DateTime now,
     bool countsForPrestige = true,
   }) {
-    if (earnedCoins <= 0) {
+    if (earnedCoins.isNaN || earnedCoins <= 0) {
       return state.copyWith(lastSavedAt: now.toUtc());
     }
-    final nextAllTime = state.totalCoinsEarnedAllTime + earnedCoins;
+    final nextAllTime = _addCoins(state.totalCoinsEarnedAllTime, earnedCoins);
     return state.copyWith(
-      coins: state.coins + earnedCoins,
-      totalCoinsThisRun: state.totalCoinsThisRun + earnedCoins,
+      coins: _addCoins(state.coins, earnedCoins),
+      totalCoinsThisRun: _addCoins(state.totalCoinsThisRun, earnedCoins),
       totalCoinsEarnedAllTime: nextAllTime,
       totalCoinsForPrestige: countsForPrestige
-          ? state.totalCoinsForPrestige + earnedCoins
+          ? _addCoins(state.totalCoinsForPrestige, earnedCoins)
           : state.totalCoinsForPrestige,
       highestStallIndex: _nextHighestStall(state, nextAllTime),
       lastSavedAt: now.toUtc(),
     );
+  }
+
+  static double _clampCoins(double value) {
+    if (value.isNaN || value <= 0.0) return 0.0;
+    if (!value.isFinite || value >= AppConstants.maxCoins) {
+      return AppConstants.maxCoins;
+    }
+    return value;
+  }
+
+  static double _addCoins(double current, double delta) {
+    final safeCurrent = _clampCoins(current);
+    if (delta.isNaN || delta <= 0.0) return safeCurrent;
+    if (!delta.isFinite) return AppConstants.maxCoins;
+    final sum = safeCurrent + delta;
+    if (!sum.isFinite || sum >= AppConstants.maxCoins) {
+      return AppConstants.maxCoins;
+    }
+    return sum;
   }
 
   static int _nextHighestStall(GameState state, double totalCoinsAllTime) {

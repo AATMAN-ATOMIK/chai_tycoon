@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../../../core/constants/app_constants.dart';
+
 /// Immutable persisted snapshot of all gameplay progress.
 ///
 /// Transient UI state such as tap combo lives outside [GameState] so rapid
@@ -7,25 +9,35 @@ import 'dart:math' as math;
 final class GameState {
   GameState({
     required this.schemaVersion,
-    required this.coins,
-    required this.totalTaps,
-    required this.totalCoinsThisRun,
-    required this.totalCoinsEarnedAllTime,
-    this.totalCoinsForPrestige = 0.0,
+    required double coins,
+    required int totalTaps,
+    required double totalCoinsThisRun,
+    required double totalCoinsEarnedAllTime,
+    double totalCoinsForPrestige = 0.0,
     required Map<String, int> upgradeLevels,
-    this.totalUpgradesBought = 0,
-    required this.unspentFranchisePoints,
-    required this.spentFranchisePoints,
+    int totalUpgradesBought = 0,
+    required int unspentFranchisePoints,
+    required int spentFranchisePoints,
     required Map<String, int> franchisePerkLevels,
-    required this.franchiseCount,
-    required this.highestStallIndex,
+    required int franchiseCount,
+    required int highestStallIndex,
     required this.isPro,
     DateTime? boostExpiresAt,
     DateTime? instantCashAvailableAt,
     required Set<String> claimedAchievementIds,
     required DateTime lastSavedAt,
-  }) : upgradeLevels = Map<String, int>.unmodifiable(upgradeLevels),
+  }) : coins = _sanitizeDouble(coins),
+       totalTaps = math.max(0, totalTaps),
+       totalCoinsThisRun = _sanitizeDouble(totalCoinsThisRun),
+       totalCoinsEarnedAllTime = _sanitizeDouble(totalCoinsEarnedAllTime),
+       totalCoinsForPrestige = _sanitizeDouble(totalCoinsForPrestige),
+       upgradeLevels = Map<String, int>.unmodifiable(upgradeLevels),
+       totalUpgradesBought = math.max(0, totalUpgradesBought),
+       unspentFranchisePoints = math.max(0, unspentFranchisePoints),
+       spentFranchisePoints = math.max(0, spentFranchisePoints),
        franchisePerkLevels = Map<String, int>.unmodifiable(franchisePerkLevels),
+       franchiseCount = math.max(0, franchiseCount),
+       highestStallIndex = math.max(0, highestStallIndex),
        claimedAchievementIds = Set<String>.unmodifiable(claimedAchievementIds),
        boostExpiresAt = boostExpiresAt?.toUtc(),
        instantCashAvailableAt = instantCashAvailableAt?.toUtc(),
@@ -142,18 +154,24 @@ final class GameState {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'schemaVersion': schemaVersion,
-      'coins': coins,
-      'totalTaps': totalTaps,
-      'totalCoinsThisRun': totalCoinsThisRun,
-      'totalCoinsEarnedAllTime': totalCoinsEarnedAllTime,
-      'totalCoinsForPrestige': totalCoinsForPrestige,
-      'upgradeLevels': upgradeLevels,
-      'totalUpgradesBought': totalUpgradesBought,
-      'unspentFranchisePoints': unspentFranchisePoints,
-      'spentFranchisePoints': spentFranchisePoints,
-      'franchisePerkLevels': franchisePerkLevels,
-      'franchiseCount': franchiseCount,
-      'highestStallIndex': highestStallIndex,
+      'coins': _sanitizeDouble(coins),
+      'totalTaps': math.max(0, totalTaps),
+      'totalCoinsThisRun': _sanitizeDouble(totalCoinsThisRun),
+      'totalCoinsEarnedAllTime': _sanitizeDouble(totalCoinsEarnedAllTime),
+      'totalCoinsForPrestige': _sanitizeDouble(totalCoinsForPrestige),
+      'upgradeLevels': <String, int>{
+        for (final entry in upgradeLevels.entries)
+          if (entry.value >= 0) entry.key: entry.value,
+      },
+      'totalUpgradesBought': math.max(0, totalUpgradesBought),
+      'unspentFranchisePoints': math.max(0, unspentFranchisePoints),
+      'spentFranchisePoints': math.max(0, spentFranchisePoints),
+      'franchisePerkLevels': <String, int>{
+        for (final entry in franchisePerkLevels.entries)
+          if (entry.value >= 0) entry.key: entry.value,
+      },
+      'franchiseCount': math.max(0, franchiseCount),
+      'highestStallIndex': math.max(0, highestStallIndex),
       'isPro': isPro,
       'boostExpiresAtMs': boostExpiresAt?.toUtc().millisecondsSinceEpoch,
       'instantCashAvailableAtMs': instantCashAvailableAt
@@ -168,7 +186,7 @@ final class GameState {
     Map<String, dynamic> json, {
     required DateTime fallbackNow,
   }) {
-    final rawVersion = (json['schemaVersion'] as num?)?.toInt() ?? 1;
+    final rawVersion = _toInt(json['schemaVersion'], fallback: 1);
     final migratedVersion = rawVersion < currentSchemaVersion
         ? currentSchemaVersion
         : rawVersion;
@@ -180,50 +198,70 @@ final class GameState {
         : totalCoinsEarnedAllTime;
     final rawUpgradesBought = json['totalUpgradesBought'];
     final totalUpgradesBought = rawUpgradesBought is num
-        ? math.max(0, rawUpgradesBought.toInt())
+        ? math.max(0, _toInt(rawUpgradesBought))
         : upgradeLevels.values.fold<int>(0, (sum, level) => sum + level);
-    final boostMs = (json['boostExpiresAtMs'] as num?)?.toInt();
-    final instantCashMs = (json['instantCashAvailableAtMs'] as num?)?.toInt();
-    final savedMs = (json['lastSavedAtMs'] as num?)?.toInt();
 
     return GameState(
       schemaVersion: migratedVersion,
       coins: _toDouble(json['coins']),
-      totalTaps: (json['totalTaps'] as num?)?.toInt() ?? 0,
+      totalTaps: math.max(0, _toInt(json['totalTaps'])),
       totalCoinsThisRun: _toDouble(json['totalCoinsThisRun']),
       totalCoinsEarnedAllTime: totalCoinsEarnedAllTime,
       totalCoinsForPrestige: totalCoinsForPrestige,
       upgradeLevels: upgradeLevels,
       totalUpgradesBought: totalUpgradesBought,
-      unspentFranchisePoints:
-          (json['unspentFranchisePoints'] as num?)?.toInt() ?? 0,
-      spentFranchisePoints:
-          (json['spentFranchisePoints'] as num?)?.toInt() ?? 0,
+      unspentFranchisePoints: math.max(
+        0,
+        _toInt(json['unspentFranchisePoints']),
+      ),
+      spentFranchisePoints: math.max(0, _toInt(json['spentFranchisePoints'])),
       franchisePerkLevels: _parseIntMap(json['franchisePerkLevels']),
-      franchiseCount: (json['franchiseCount'] as num?)?.toInt() ?? 0,
-      highestStallIndex: (json['highestStallIndex'] as num?)?.toInt() ?? 0,
-      isPro: json['isPro'] as bool? ?? false,
-      boostExpiresAt: boostMs != null
-          ? DateTime.fromMillisecondsSinceEpoch(boostMs, isUtc: true)
-          : null,
-      instantCashAvailableAt: instantCashMs != null
-          ? DateTime.fromMillisecondsSinceEpoch(instantCashMs, isUtc: true)
-          : null,
+      franchiseCount: math.max(0, _toInt(json['franchiseCount'])),
+      highestStallIndex: math.max(0, _toInt(json['highestStallIndex'])),
+      isPro: json['isPro'] is bool ? json['isPro'] as bool : false,
+      boostExpiresAt: _toTimestamp(json['boostExpiresAtMs']),
+      instantCashAvailableAt: _toTimestamp(json['instantCashAvailableAtMs']),
       claimedAchievementIds: _parseStringSet(json['claimedAchievementIds']),
-      lastSavedAt: savedMs != null
-          ? DateTime.fromMillisecondsSinceEpoch(savedMs, isUtc: true)
-          : fallbackNow.toUtc(),
+      lastSavedAt: _toTimestamp(json['lastSavedAtMs']) ?? fallbackNow.toUtc(),
     );
   }
 
-  static double _toDouble(Object? raw) => (raw as num?)?.toDouble() ?? 0.0;
+  static double _sanitizeDouble(double value) {
+    if (!value.isFinite || value <= 0.0) return 0.0;
+    if (value > AppConstants.maxCoins) return AppConstants.maxCoins;
+    return value;
+  }
+
+  static double _toDouble(Object? raw) {
+    if (raw is! num) return 0.0;
+    return _sanitizeDouble(raw.toDouble());
+  }
+
+  static int _toInt(Object? raw, {int fallback = 0}) {
+    if (raw is int) return raw;
+    if (raw is num) {
+      final d = raw.toDouble();
+      if (!d.isFinite) return fallback;
+      return d.truncate();
+    }
+    return fallback;
+  }
+
+  static DateTime? _toTimestamp(Object? raw) {
+    if (raw is! num) return null;
+    final d = raw.toDouble();
+    if (!d.isFinite) return null;
+    final ms = d.truncate();
+    if (ms < -8640000000000000 || ms > 8640000000000000) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+  }
 
   static Map<String, int> _parseIntMap(Object? raw) {
     if (raw is! Map) return const <String, int>{};
     return <String, int>{
       for (final entry in raw.entries)
         if (entry.key is String && entry.value is num)
-          entry.key as String: (entry.value as num).toInt(),
+          entry.key as String: math.max(0, _toInt(entry.value)),
     };
   }
 

@@ -31,6 +31,9 @@ abstract final class AppConstants {
   /// Base coins earned per manual tap before upgrades and multipliers.
   static const double baseTapCoins = 1.0;
 
+  /// Hard ceiling for all coin totals to keep IEEE-754 doubles finite.
+  static const double maxCoins = 1e300;
+
   /// In-app purchase product identifier for Pro upgrade.
   static const String proProductId = 'chai_empire_pro';
 

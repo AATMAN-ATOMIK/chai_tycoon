@@ -14,15 +14,24 @@ final class UpgradePurchaseQuote {
 
 /// Pure Dart calculator for geometric-progression upgrade pricing.
 abstract final class UpgradeCalculator {
+  static const int _maxSafeCount = 1 << 50;
+
   /// Cost of buying 1 level from [currentLevel]: `baseCost * r^currentLevel`.
+  ///
+  /// Returns `double.infinity` if the level is invalid, maxed, or overflows.
   static double singleLevelCost(UpgradeDefinition def, int currentLevel) {
     if (currentLevel < 0 || def.isMaxed(currentLevel)) {
       return double.infinity;
     }
-    return def.baseCost * math.pow(def.costGrowthRate, currentLevel);
+    final growth = math.pow(def.costGrowthRate, currentLevel).toDouble();
+    if (!growth.isFinite) return double.infinity;
+    final cost = def.baseCost * growth;
+    return cost.isFinite ? cost : double.infinity;
   }
 
   /// Exact geometric-series cost of buying [count] levels from [currentLevel].
+  ///
+  /// Returns `double.infinity` if [count] exceeds `maxLevel` or overflows IEEE-754.
   static double bulkCost(UpgradeDefinition def, int currentLevel, int count) {
     if (count <= 0) return 0;
     if (currentLevel < 0) return double.infinity;
@@ -33,22 +42,35 @@ abstract final class UpgradeCalculator {
       return singleLevelCost(def, currentLevel);
     }
 
+    final firstTerm = singleLevelCost(def, currentLevel);
+    if (!firstTerm.isFinite) return double.infinity;
+
     final r = def.costGrowthRate;
-    final firstTerm = def.baseCost * math.pow(r, currentLevel);
     if ((r - 1.0).abs() < 1e-12) {
-      return firstTerm * count;
+      final linear = firstTerm * count;
+      return linear.isFinite ? linear : double.infinity;
     }
-    return firstTerm * (math.pow(r, count) - 1.0) / (r - 1.0);
+
+    final rPowCount = math.pow(r, count).toDouble();
+    if (!rPowCount.isFinite) return double.infinity;
+
+    final seriesFactor = (rPowCount - 1.0) / (r - 1.0);
+    if (!seriesFactor.isFinite) return double.infinity;
+
+    final total = firstTerm * seriesFactor;
+    return total.isFinite ? total : double.infinity;
   }
 
   /// Maximum affordable levels from [currentLevel] given [availableCoins].
+  ///
+  /// Uses the closed-form logarithm estimate with ±1 correction and treats any
+  /// non-finite cost (from `pow` overflow) as unaffordable.
   static int maxAffordableCount(
     UpgradeDefinition def,
     int currentLevel,
     double availableCoins,
   ) {
-    if (availableCoins.isNaN ||
-        availableCoins.isInfinite ||
+    if (!availableCoins.isFinite ||
         availableCoins <= 0 ||
         currentLevel < 0 ||
         def.isMaxed(currentLevel)) {
@@ -57,17 +79,40 @@ abstract final class UpgradeCalculator {
 
     final cap = def.maxLevel != null ? def.maxLevel! - currentLevel : null;
     final firstCost = singleLevelCost(def, currentLevel);
-    if (firstCost > availableCoins) {
+    if (!firstCost.isFinite || firstCost > availableCoins) {
       return 0;
     }
 
     final r = def.costGrowthRate;
     int estimate;
     if ((r - 1.0).abs() < 1e-12) {
-      estimate = (availableCoins / firstCost).floor();
+      final rawEstimate = availableCoins / firstCost;
+      if (!rawEstimate.isFinite) return 0;
+      estimate = rawEstimate >= _maxSafeCount
+          ? _maxSafeCount
+          : rawEstimate.floor();
     } else {
-      final ratio = 1.0 + (availableCoins * (r - 1.0)) / firstCost;
-      estimate = ratio <= 1.0 ? 0 : (math.log(ratio) / math.log(r)).floor();
+      final scaled = (availableCoins / firstCost) * (r - 1.0);
+      final ratio = 1.0 + scaled;
+      final double rawEstimate;
+      if (ratio.isFinite && ratio > 1.0) {
+        rawEstimate = math.log(ratio) / math.log(r);
+      } else if (!ratio.isFinite) {
+        rawEstimate =
+            (math.log(availableCoins) -
+                math.log(firstCost) +
+                math.log(r - 1.0)) /
+            math.log(r);
+      } else {
+        rawEstimate = 0.0;
+      }
+      if (!rawEstimate.isFinite || rawEstimate <= 0) {
+        estimate = 0;
+      } else {
+        estimate = rawEstimate >= _maxSafeCount
+            ? _maxSafeCount
+            : rawEstimate.floor();
+      }
     }
 
     if (cap != null && estimate > cap) {
@@ -75,12 +120,15 @@ abstract final class UpgradeCalculator {
     }
 
     // Correct any off-by-one from floating-point log precision.
-    while (estimate > 0 &&
-        bulkCost(def, currentLevel, estimate) > availableCoins) {
+    while (estimate > 0) {
+      final cost = bulkCost(def, currentLevel, estimate);
+      if (cost.isFinite && cost <= availableCoins) break;
       estimate--;
     }
-    while ((cap == null || estimate < cap) &&
-        bulkCost(def, currentLevel, estimate + 1) <= availableCoins) {
+    while ((cap == null && estimate < _maxSafeCount) ||
+        (cap != null && estimate < cap)) {
+      final nextCost = bulkCost(def, currentLevel, estimate + 1);
+      if (!nextCost.isFinite || nextCost > availableCoins) break;
       estimate++;
     }
 
@@ -94,7 +142,10 @@ abstract final class UpgradeCalculator {
     double availableCoins,
     BuyMode mode,
   ) {
-    if (def.isMaxed(currentLevel)) {
+    if (!availableCoins.isFinite ||
+        availableCoins < 0 ||
+        currentLevel < 0 ||
+        def.isMaxed(currentLevel)) {
       return const UpgradePurchaseQuote(count: 0, cost: double.infinity);
     }
 
@@ -105,14 +156,15 @@ abstract final class UpgradeCalculator {
     switch (mode) {
       case BuyMode.x1:
         final cost = singleLevelCost(def, currentLevel);
-        final affordable = availableCoins >= cost;
+        final affordable = cost.isFinite && availableCoins >= cost;
         return UpgradePurchaseQuote(count: affordable ? 1 : 0, cost: cost);
       case BuyMode.x10:
         final target = remainingLevels != null && remainingLevels < 10
             ? remainingLevels
             : 10;
         final cost = bulkCost(def, currentLevel, target);
-        final affordable = target > 0 && availableCoins >= cost;
+        final affordable =
+            target > 0 && cost.isFinite && availableCoins >= cost;
         return UpgradePurchaseQuote(count: affordable ? target : 0, cost: cost);
       case BuyMode.max:
         final count = maxAffordableCount(def, currentLevel, availableCoins);
