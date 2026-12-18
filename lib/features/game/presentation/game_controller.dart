@@ -4,8 +4,11 @@ import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/supabase_config.dart';
 import '../../../core/providers/clock_provider.dart';
 import '../../../core/providers/service_providers.dart';
+import '../../cloud_save/data/cloud_sync_service.dart';
+import '../../cloud_save/presentation/cloud_save_providers.dart';
 import '../../upgrades/domain/upgrade_definition.dart';
 import '../data/game_save_repository.dart';
 import '../domain/game_engine.dart';
@@ -29,6 +32,7 @@ final gameControllerProvider = NotifierProvider<GameController, GameState>(
 final class GameController extends Notifier<GameState> {
   Timer? _tickTimer;
   Timer? _autosaveTimer;
+  Timer? _cloudSyncTimer;
   late Duration _lastTickElapsed;
   late DateTime _lastSavedWallAt;
   DateTime? _pausedWallAt;
@@ -93,6 +97,12 @@ final class GameController extends Notifier<GameState> {
       AppConstants.autosaveInterval,
       (_) => unawaited(saveNow()),
     );
+    if (ref.read(supabaseConfiguredProvider)) {
+      _cloudSyncTimer = Timer.periodic(
+        SupabaseConfig.periodicSyncInterval,
+        (_) => unawaited(syncCloudNow(trigger: CloudSyncTrigger.periodic)),
+      );
+    }
   }
 
   void _stopTimers() {
@@ -100,6 +110,8 @@ final class GameController extends Notifier<GameState> {
     _tickTimer = null;
     _autosaveTimer?.cancel();
     _autosaveTimer = null;
+    _cloudSyncTimer?.cancel();
+    _cloudSyncTimer = null;
   }
 
   void _recomputeDerivedRates(GameState target) {
@@ -132,7 +144,10 @@ final class GameController extends Notifier<GameState> {
   }
 
   /// Saves immediately and pauses simulation/autosave timers on app backgrounding.
-  void handleAppBackgrounded() {
+  ///
+  /// Only pushes to cloud when [syncCloud] is true (app `paused`/`detached`),
+  /// never on transient `inactive` events or the 10-second autosave timer.
+  void handleAppBackgrounded({bool syncCloud = false}) {
     if (!_isPaused) {
       tickNow();
       _pausedWallAt = ref.read(clockProvider).now();
@@ -140,6 +155,9 @@ final class GameController extends Notifier<GameState> {
       _stopTimers();
     }
     unawaited(saveNow());
+    if (syncCloud) {
+      unawaited(syncCloudNow(trigger: CloudSyncTrigger.paused));
+    }
   }
 
   /// Applies capped offline earnings on resume, resets tick timestamp, and restarts timers.
@@ -278,21 +296,30 @@ final class GameController extends Notifier<GameState> {
     }
     unawaited(ref.read(analyticsServiceProvider).logEvent('pro_unlocked'));
     await saveNow();
+    unawaited(syncCloudNow(trigger: CloudSyncTrigger.proPurchase));
     return true;
   }
 
   Future<bool> restorePurchases() async {
     final restored = await ref.read(purchaseServiceProvider).restorePurchases();
-    if (!restored) return false;
+    final verified = await ref
+        .read(purchaseServiceProvider)
+        .verifyProEntitlement();
+    final effectiveIsPro = verified ?? restored;
 
-    final next = GameEngine.unlockPro(state);
-    if (identical(next, state)) return true;
-
-    _recomputeDerivedRates(next);
-    state = next;
-    unawaited(ref.read(analyticsServiceProvider).logEvent('pro_restored'));
-    await saveNow();
-    return true;
+    final next = GameEngine.setPro(state, isPro: effectiveIsPro);
+    if (!identical(next, state)) {
+      _recomputeDerivedRates(next);
+      state = next;
+      unawaited(
+        ref
+            .read(analyticsServiceProvider)
+            .logEvent(effectiveIsPro ? 'pro_restored' : 'pro_revoked'),
+      );
+      await saveNow();
+      unawaited(syncCloudNow(trigger: CloudSyncTrigger.proPurchase));
+    }
+    return effectiveIsPro;
   }
 
   Future<bool> claimDoubleOfflineBonus() async {
@@ -338,6 +365,7 @@ final class GameController extends Notifier<GameState> {
     state = next;
     unawaited(ref.read(analyticsServiceProvider).logEvent('franchise_reset'));
     unawaited(saveNow());
+    unawaited(syncCloudNow(trigger: CloudSyncTrigger.franchise));
     return true;
   }
 
@@ -359,6 +387,108 @@ final class GameController extends Notifier<GameState> {
     state = next;
     unawaited(ref.read(audioServiceProvider).playCoin());
     return true;
+  }
+
+  /// Replaces current in-memory state from an external source (e.g. cloud save
+  /// or account switch), recomputing derived rates and persisting locally.
+  Future<void> applyExternalState(GameState next) async {
+    ref.read(comboProvider.notifier).reset();
+    _recomputeDerivedRates(next);
+    state = next;
+    _lastSavedWallAt = next.lastSavedAt;
+    await saveNow();
+  }
+
+  /// Re-verifies Pro entitlement against the store on launch so cloud saves can
+  /// never grant Pro status on their own.
+  Future<void> verifyProEntitlementOnLaunch() async {
+    final verified = await ref
+        .read(cloudSyncServiceProvider)
+        .resolveVerifiedIsPro(
+          currentLocalIsPro: state.isPro,
+          fromCloud: false,
+        );
+    final next = GameEngine.setPro(state, isPro: verified);
+    if (!identical(next, state)) {
+      _recomputeDerivedRates(next);
+      state = next;
+      await saveNow();
+    }
+  }
+
+  /// Pushes local progress to cloud if allowed by [trigger] and dirty state.
+  Future<CloudSyncOutcome> syncCloudNow({
+    CloudSyncTrigger trigger = CloudSyncTrigger.manual,
+    bool force = false,
+  }) async {
+    final service = ref.read(cloudSyncServiceProvider);
+    final outcome = await service.pushIfNeeded(
+      state: state,
+      trigger: trigger,
+      force: force,
+    );
+    await _handleCloudOutcome(service, outcome);
+    return outcome;
+  }
+
+  /// Pulls the current user's cloud save and reconciles with local progress.
+  Future<CloudSyncOutcome> pullCloudSave({
+    bool forceReplaceLocal = false,
+  }) async {
+    final service = ref.read(cloudSyncServiceProvider);
+    final outcome = await service.pullAndReconcile(
+      local: state,
+      forceReplaceLocal: forceReplaceLocal,
+    );
+    await _handleCloudOutcome(service, outcome);
+    return outcome;
+  }
+
+  Future<void> resolveSaveConflictUseLocal(PendingSaveConflict conflict) async {
+    final service = ref.read(cloudSyncServiceProvider);
+    ref.read(pendingSaveConflictProvider.notifier).clear();
+    final outcome = await service.resolveConflictUseLocal(
+      local: state,
+      conflict: conflict,
+    );
+    await _handleCloudOutcome(service, outcome);
+  }
+
+  Future<void> resolveSaveConflictUseRemote(
+    PendingSaveConflict conflict,
+  ) async {
+    final service = ref.read(cloudSyncServiceProvider);
+    ref.read(pendingSaveConflictProvider.notifier).clear();
+    final outcome = await service.resolveConflictUseRemote(
+      conflict: conflict,
+      currentLocalIsPro: state.isPro,
+    );
+    await _handleCloudOutcome(service, outcome);
+  }
+
+  Future<void> _handleCloudOutcome(
+    CloudSyncService service,
+    CloudSyncOutcome outcome,
+  ) async {
+    if (!ref.mounted) return;
+    ref.read(cloudSyncStatusProvider.notifier).update(service);
+    switch (outcome.type) {
+      case CloudSyncOutcomeType.appliedRemote:
+        final remoteState = outcome.remoteState;
+        if (remoteState != null) {
+          await applyExternalState(remoteState);
+        }
+      case CloudSyncOutcomeType.needsUserChoice:
+        final conflict = outcome.conflict;
+        if (conflict != null) {
+          ref.read(pendingSaveConflictProvider.notifier).present(conflict);
+        }
+      case CloudSyncOutcomeType.skipped:
+      case CloudSyncOutcomeType.pushed:
+      case CloudSyncOutcomeType.offline:
+      case CloudSyncOutcomeType.error:
+        break;
+    }
   }
 
   Future<void> saveNow() async {

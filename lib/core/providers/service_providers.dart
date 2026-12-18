@@ -6,6 +6,8 @@ import '../services/analytics/analytics_service.dart';
 import '../services/analytics/fake_analytics_service.dart';
 import '../services/audio/audio_service.dart';
 import '../services/audio/fake_audio_service.dart';
+import '../services/auth/auth_service.dart';
+import '../services/auth/fake_auth_service.dart';
 import '../services/haptics/fake_haptics_service.dart';
 import '../services/haptics/haptics_service.dart';
 import '../services/notifications/fake_notification_service.dart';
@@ -49,3 +51,13 @@ final analyticsServiceProvider = Provider<AnalyticsService>(
 final notificationServiceProvider = Provider<NotificationService>(
   (ref) => FakeNotificationService(),
 );
+
+/// Whether Supabase was configured via `--dart-define` and initialized cleanly.
+final supabaseConfiguredProvider = Provider<bool>((ref) => false);
+
+/// Overridden in `bootstrap.dart` with [SupabaseAuthService] when configured.
+final authServiceProvider = Provider<AuthService>((ref) {
+  final service = FakeAuthService(enabled: false);
+  ref.onDispose(service.dispose);
+  return service;
+});

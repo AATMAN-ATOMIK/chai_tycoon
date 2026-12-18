@@ -22,3 +22,48 @@ The codebase follows a strict **feature-first** layered structure under `lib/`:
 3. **Single State Mutator**: `GameState` is immutable (`copyWith`, `toJson`, `fromJson`, `schemaVersion`) and is mutated exclusively by `GameController` (`Notifier<GameState>` in `features/game/presentation/`).
 4. **Transient State Isolation**: Tap combo (`0..10`) lives in `comboProvider` outside `GameState` so rapid taps and decay never emit full `GameState` snapshots. UI reads slices via `select`-based providers (`coinsProvider`, `cpsProvider`, `boostRemainingProvider`, `canAffordProvider`).
 5. **Injectable Time & Persistence**: All timestamps (`lastSavedAt`, `boostExpiresAt`) come from `clockProvider`. The 10 Hz tick loop updates state in memory; persistence runs every 10 seconds and on app `pause`/`detach`.
+
+## Supabase Backend Setup (Phase 1)
+
+The game remains fully playable offline and without an account. Supabase is used strictly as optional cloud backup/sync.
+
+### 1. Environment variables (`--dart-define`)
+
+Never commit or bundle `SUPABASE_SERVICE_ROLE_KEY` in the Flutter client. Pass only the project URL and anon/publishable key at build/run time:
+
+```bash
+flutter run \
+  --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY \
+  --dart-define=SUPABASE_OAUTH_REDIRECT_URL=io.chaiempire.app://login-callback
+```
+
+Running without these defines starts the app in offline/local-only mode.
+
+### 2. Dashboard configuration
+
+1. **Anonymous sign-ins**: In the Supabase Dashboard, go to **Authentication → Providers / Sign In** and enable **Allow anonymous sign-ins**.
+2. **Account linking (Google & Apple)**: Enable **Google** and **Apple** providers and configure your mobile OAuth redirect URI (`io.chaiempire.app://login-callback`).
+
+### 3. Apply database migrations
+
+Install the Supabase CLI, link your project, and push migrations from `supabase/migrations/`:
+
+```bash
+supabase link --project-ref YOUR_PROJECT_REF
+supabase db push
+```
+
+### 4. Deploy Edge Functions
+
+```bash
+supabase functions deploy delete-account
+```
+
+`delete-account` uses `SUPABASE_SERVICE_ROLE_KEY` server-side only (automatically injected by Supabase Edge Functions) to delete the authenticated caller's `auth.users` row, cascading removal of `public.game_saves`.
+
+### 5. Cloud Save Security Notes
+
+- `public.game_saves` enables RLS with `SELECT`, `INSERT`, and `UPDATE` restricted to `auth.uid() = user_id`.
+- Client `DELETE` is revoked; account deletion goes exclusively through `delete-account`.
+- `is_pro_claimed` is informational only: the client **never** grants `isPro` from cloud data and re-verifies with the store purchase service.

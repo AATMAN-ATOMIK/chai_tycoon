@@ -298,6 +298,12 @@ abstract final class GameEngine {
     return state.copyWith(isPro: true);
   }
 
+  /// Sets [GameState.isPro] directly from verified store entitlement state.
+  static GameState setPro(GameState state, {required bool isPro}) {
+    if (state.isPro == isPro) return state;
+    return state.copyWith(isPro: isPro);
+  }
+
   static GameState performFranchise(GameState state, {required DateTime now}) {
     final earnedPoints = PrestigeFormula.calculateEarnablePoints(
       state.totalCoinsForPrestige,
