@@ -17,6 +17,19 @@ final class IapPurchaseService implements PurchaseService {
   }
 
   @override
+  Future<bool?> verifyProEntitlement() async {
+    try {
+      final available = await _client.isAvailable();
+      if (!available) return null;
+      // Full receipt verification should listen to purchaseStream and validate
+      // server-side. Until store receipts are confirmed, do not grant Pro.
+      return false;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<bool> purchasePro() async {
     final available = await _client.isAvailable();
     if (!available) return false;

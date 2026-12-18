@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/providers/service_providers.dart';
 import '../core/theme/app_theme.dart';
 import '../features/game/presentation/game_controller.dart';
 import 'router.dart';
@@ -21,15 +24,35 @@ class _ChaiEmpireAppState extends ConsumerState<ChaiEmpireApp> {
   void initState() {
     super.initState();
     _lifecycleListener = AppLifecycleListener(
-      onInactive: _onBackgrounded,
-      onPause: _onBackgrounded,
-      onDetach: _onBackgrounded,
+      onInactive: _onInactive,
+      onPause: _onPaused,
+      onDetach: _onPaused,
       onResume: _onResumed,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_runStartupChecks());
+    });
   }
 
-  void _onBackgrounded() {
-    ref.read(gameControllerProvider.notifier).handleAppBackgrounded();
+  Future<void> _runStartupChecks() async {
+    final controller = ref.read(gameControllerProvider.notifier);
+    if (!ref.read(supabaseConfiguredProvider)) return;
+    await controller.verifyProEntitlementOnLaunch();
+    if (!mounted) return;
+    await controller.pullCloudSave();
+  }
+
+  void _onInactive() {
+    ref
+        .read(gameControllerProvider.notifier)
+        .handleAppBackgrounded(syncCloud: false);
+  }
+
+  void _onPaused() {
+    ref
+        .read(gameControllerProvider.notifier)
+        .handleAppBackgrounded(syncCloud: true);
   }
 
   void _onResumed() {

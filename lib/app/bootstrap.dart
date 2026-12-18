@@ -1,11 +1,21 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/constants/supabase_config.dart';
 import '../core/providers/service_providers.dart';
+import '../core/services/auth/auth_service.dart';
+import '../core/services/auth/supabase_auth_service.dart';
 import '../core/services/storage/prefs_storage_service.dart';
 import '../core/utils/clock.dart';
+import '../features/cloud_save/data/cloud_save_repository.dart';
+import '../features/cloud_save/data/supabase_cloud_save_repository.dart';
+import '../features/cloud_save/presentation/cloud_save_providers.dart';
 import '../features/game/data/game_save_repository.dart';
 import '../features/game/domain/game_engine.dart';
 import '../features/game/domain/game_state.dart';
@@ -14,7 +24,8 @@ import '../features/game/presentation/game_controller.dart';
 import '../features/game/presentation/game_providers.dart';
 import 'app.dart';
 
-/// Initializes storage, restores the saved game, and applies offline earnings.
+/// Initializes storage, optionally connects Supabase (never blocking offline
+/// startup), restores the saved game, and applies offline earnings.
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -22,6 +33,37 @@ Future<void> bootstrap() async {
   final storage = PrefsStorageService(prefs);
   final clock = const SystemClock();
   final now = clock.now();
+
+  var supabaseReady = false;
+  AuthService? authService;
+  CloudSaveRepository? cloudSaveRepo;
+
+  if (SupabaseConfig.isConfigured) {
+    try {
+      await Supabase.initialize(
+        url: SupabaseConfig.url,
+        anonKey: SupabaseConfig.anonKey,
+      ).timeout(SupabaseConfig.requestTimeout);
+      final client = Supabase.instance.client;
+      authService = SupabaseAuthService(client);
+      cloudSaveRepo = SupabaseCloudSaveRepository(client);
+      supabaseReady = true;
+
+      // Ensure an anonymous session if none exists; auth failure never blocks play.
+      await authService.ensureAnonymousSession();
+    } catch (error, stackTrace) {
+      developer.log(
+        'Supabase initialization failed; continuing in offline mode.',
+        name: 'bootstrap',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      authService?.dispose();
+      authService = null;
+      cloudSaveRepo = null;
+      supabaseReady = false;
+    }
+  }
 
   final saveRepo = GameSaveRepository(storage);
   final loaded = await saveRepo.load(fallbackNow: now);
@@ -56,6 +98,10 @@ Future<void> bootstrap() async {
           ? offlineResult
           : null,
     ),
+    supabaseConfiguredProvider.overrideWithValue(supabaseReady),
+    if (authService != null) authServiceProvider.overrideWithValue(authService),
+    if (cloudSaveRepo != null)
+      cloudSaveRepositoryProvider.overrideWithValue(cloudSaveRepo),
   ];
 
   runApp(ProviderScope(overrides: overrides, child: const ChaiEmpireApp()));
