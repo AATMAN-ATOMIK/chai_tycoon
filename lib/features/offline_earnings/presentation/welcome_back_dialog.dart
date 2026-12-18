@@ -46,10 +46,7 @@ Future<void> showWelcomeBackDialog(
 
 /// Welcome Back offline-earnings modal card.
 class WelcomeBackDialog extends ConsumerStatefulWidget {
-  const WelcomeBackDialog({
-    required this.result,
-    super.key,
-  });
+  const WelcomeBackDialog({required this.result, super.key});
 
   final OfflineEarningsResult result;
 
@@ -63,9 +60,7 @@ class _WelcomeBackDialogState extends ConsumerState<WelcomeBackDialog> {
   Future<void> _onWatchAdDouble() async {
     if (_claimingDouble) return;
     setState(() => _claimingDouble = true);
-    await ref
-        .read(gameControllerProvider.notifier)
-        .claimDoubleOfflineBonus(widget.result.earnedCoins);
+    await ref.read(gameControllerProvider.notifier).claimDoubleOfflineBonus();
     if (mounted) {
       Navigator.of(context).maybePop();
     }
@@ -76,8 +71,9 @@ class _WelcomeBackDialogState extends ConsumerState<WelcomeBackDialog> {
     final textTheme = Theme.of(context).textTheme;
     final earnedText = NumberFormatter.format(widget.result.earnedCoins);
     final doubleText = NumberFormatter.format(widget.result.earnedCoins * 2);
-    final awayText =
-        DurationFormatter.formatElapsed(widget.result.cappedDuration);
+    final awayText = DurationFormatter.formatElapsed(
+      widget.result.cappedDuration,
+    );
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 340),
@@ -263,18 +259,14 @@ class _CoinRewardBox extends StatelessWidget {
   }
 }
 
-@ChaiPreview(
-  name: 'Welcome Back Modal',
-  group: 'Screens',
-  size: Size(390, 580),
-)
+@ChaiPreview(name: 'Welcome Back Modal', group: 'Screens', size: Size(390, 580))
 Widget welcomeBackDialogPreview() => ProviderScope(
-      child: const WelcomeBackDialog(
-        result: OfflineEarningsResult(
-          awayDuration: Duration(hours: 5, minutes: 12),
-          cappedDuration: Duration(hours: 5, minutes: 12),
-          earnedCoins: 2400000,
-          shouldShowDialog: true,
-        ),
-      ),
-    );
+  child: const WelcomeBackDialog(
+    result: OfflineEarningsResult(
+      awayDuration: Duration(hours: 5, minutes: 12),
+      cappedDuration: Duration(hours: 5, minutes: 12),
+      earnedCoins: 2400000,
+      shouldShowDialog: true,
+    ),
+  ),
+);

@@ -19,11 +19,7 @@ import '../domain/upgrade_definition.dart';
 import 'widgets/upgrade_icon_artwork.dart';
 
 /// Category filter tabs displayed on the Upgrades screen.
-enum UpgradeCategory {
-  tapPower,
-  helpers,
-  stalls,
-}
+enum UpgradeCategory { tapPower, helpers, stalls }
 
 /// Upgrades shop screen matching Paper's `Chai Empire · Upgrades` layout.
 class UpgradesScreen extends ConsumerStatefulWidget {
@@ -40,17 +36,17 @@ class _UpgradesScreenState extends ConsumerState<UpgradesScreen> {
   List<UpgradeDefinition> get _visibleUpgrades {
     final ids = switch (_selectedCategory) {
       UpgradeCategory.tapPower => const {
-          UpgradeCatalog.betterStoveId,
-          UpgradeCatalog.chaiMasalaId,
-        },
+        UpgradeCatalog.betterStoveId,
+        UpgradeCatalog.chaiMasalaId,
+      },
       UpgradeCategory.helpers => const {
-          UpgradeCatalog.helperRameshId,
-          UpgradeCatalog.deliveryBoyId,
-        },
+        UpgradeCatalog.helperRameshId,
+        UpgradeCatalog.deliveryBoyId,
+      },
       UpgradeCategory.stalls => const {
-          UpgradeCatalog.secondCartId,
-          UpgradeCatalog.neonSignId,
-        },
+        UpgradeCatalog.secondCartId,
+        UpgradeCatalog.neonSignId,
+      },
     };
     return UpgradeCatalog.all
         .where((def) => ids.contains(def.id))
@@ -119,10 +115,7 @@ class _UpgradesHeader extends ConsumerWidget {
 }
 
 class _BuyQuantityBar extends StatelessWidget {
-  const _BuyQuantityBar({
-    required this.buyMode,
-    required this.onChanged,
-  });
+  const _BuyQuantityBar({required this.buyMode, required this.onChanged});
 
   final BuyMode buyMode;
   final ValueChanged<BuyMode> onChanged;
@@ -178,10 +171,7 @@ class _BuyQuantityBar extends StatelessWidget {
 }
 
 class _UpgradeShopRow extends ConsumerWidget {
-  const _UpgradeShopRow({
-    required this.definition,
-    required this.buyMode,
-  });
+  const _UpgradeShopRow({required this.definition, required this.buyMode});
 
   final UpgradeDefinition definition;
   final BuyMode buyMode;
@@ -209,10 +199,9 @@ class _UpgradeShopRow extends ConsumerWidget {
         isMaxed: definition.isMaxed(slice.level),
         quote: quote,
         onPressed: () {
-          ref.read(gameControllerProvider.notifier).buyUpgrade(
-                definition.id,
-                mode: buyMode,
-              );
+          ref
+              .read(gameControllerProvider.notifier)
+              .buyUpgrade(definition.id, mode: buyMode);
         },
       ),
     );
@@ -316,10 +305,7 @@ class _UpgradeBuyButton extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ChaiGoldCoinIcon(
-                size: 13,
-                opacity: affordable ? 1.0 : 0.58,
-              ),
+              ChaiGoldCoinIcon(size: 13, opacity: affordable ? 1.0 : 0.58),
               const SizedBox(width: 3),
               Flexible(
                 child: Text(
@@ -343,29 +329,25 @@ class _UpgradeBuyButton extends StatelessWidget {
   }
 }
 
-@ChaiPreview(
-  name: 'Upgrades Screen',
-  group: 'Screens',
-  size: Size(390, 760),
-)
+@ChaiPreview(name: 'Upgrades Screen', group: 'Screens', size: Size(390, 760))
 Widget upgradesScreenPreview() => ProviderScope(
-      overrides: [
-        initialGameStateProvider.overrideWithValue(
-          GameState.initial(now: DateTime.utc(2026)).copyWith(
-            coins: 12400000,
-            upgradeLevels: const {
-              UpgradeCatalog.betterStoveId: 12,
-              UpgradeCatalog.chaiMasalaId: 8,
-              UpgradeCatalog.helperRameshId: 6,
-              UpgradeCatalog.deliveryBoyId: 4,
-              UpgradeCatalog.secondCartId: 3,
-              UpgradeCatalog.neonSignId: 20,
-            },
-          ),
-        ),
-      ],
-      child: const Scaffold(
-        backgroundColor: AppColors.cream,
-        body: UpgradesScreen(),
+  overrides: [
+    initialGameStateProvider.overrideWithValue(
+      GameState.initial(now: DateTime.utc(2026)).copyWith(
+        coins: 12400000,
+        upgradeLevels: const {
+          UpgradeCatalog.betterStoveId: 12,
+          UpgradeCatalog.chaiMasalaId: 8,
+          UpgradeCatalog.helperRameshId: 6,
+          UpgradeCatalog.deliveryBoyId: 4,
+          UpgradeCatalog.secondCartId: 3,
+          UpgradeCatalog.neonSignId: 20,
+        },
       ),
-    );
+    ),
+  ],
+  child: const Scaffold(
+    backgroundColor: AppColors.cream,
+    body: UpgradesScreen(),
+  ),
+);

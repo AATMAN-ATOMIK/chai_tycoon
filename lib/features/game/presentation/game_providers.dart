@@ -56,6 +56,45 @@ final boostRemainingProvider = Provider<Duration>((ref) {
   return diff.isNegative ? Duration.zero : diff;
 });
 
+/// 1-second pulse used only while Instant Cash is on cooldown.
+final _instantCashHeartbeatProvider = StreamProvider<int>((ref) {
+  final availableAt = ref.watch(
+    gameControllerProvider.select((s) => s.instantCashAvailableAt),
+  );
+  if (availableAt == null) return const Stream<int>.empty();
+  return Stream<int>.periodic(const Duration(seconds: 1), (tick) => tick);
+});
+
+/// Remaining Instant Cash cooldown derived from `instantCashAvailableAt` and [Clock].
+final instantCashCooldownRemainingProvider = Provider<Duration>((ref) {
+  final availableAt = ref.watch(
+    gameControllerProvider.select((s) => s.instantCashAvailableAt),
+  );
+  if (availableAt == null) return Duration.zero;
+  ref.watch(_instantCashHeartbeatProvider);
+  final now = ref.watch(clockProvider).now();
+  final diff = availableAt.difference(now);
+  return diff.isNegative ? Duration.zero : diff;
+});
+
+/// Instant Cash payout based on permanent CPS (excluding temporary ad boost).
+final instantCashAmountProvider = Provider<double>((ref) {
+  ref.watch(
+    gameControllerProvider.select(
+      (s) => (
+        s.upgradeLevels,
+        s.unspentFranchisePoints,
+        s.spentFranchisePoints,
+        s.franchisePerkLevels,
+        s.isPro,
+      ),
+    ),
+  );
+  return GameEngine.calculateInstantCashAmount(
+    ref.read(gameControllerProvider),
+  );
+});
+
 /// Effective CPS rebuilt only when rate-determining state or boost active status changes.
 final cpsProvider = Provider<double>((ref) {
   final rateKey = ref.watch(

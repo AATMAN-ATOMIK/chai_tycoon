@@ -8,11 +8,7 @@ import '../../../../core/widgets/chai_preview.dart';
 /// Illustrated Chai Empire street cart with warm halo, quiet skyline,
 /// smiling chaiwala, kettle, cutting chai glasses, and striped awning.
 class ChaiCartIllustration extends StatelessWidget {
-  const ChaiCartIllustration({
-    this.width = 310,
-    this.height = 250,
-    super.key,
-  });
+  const ChaiCartIllustration({this.width = 310, this.height = 250, super.key});
 
   final double width;
   final double height;
@@ -22,9 +18,7 @@ class ChaiCartIllustration extends StatelessWidget {
     return SizedBox(
       width: width,
       height: height,
-      child: CustomPaint(
-        painter: const _ChaiCartPainter(),
-      ),
+      child: CustomPaint(painter: const _ChaiCartPainter()),
     );
   }
 }
@@ -483,10 +477,7 @@ class _ChaiCartPainter extends CustomPainter {
       final scallop = Path()
         ..moveTo(left, 62)
         ..lineTo(left + segW, 62)
-        ..arcToPoint(
-          Offset(left, 62),
-          radius: Radius.circular(segW / 2),
-        )
+        ..arcToPoint(Offset(left, 62), radius: Radius.circular(segW / 2))
         ..close();
       canvas.drawPath(
         scallop,
@@ -515,11 +506,7 @@ class _ChaiCartPainter extends CustomPainter {
     const bigRadius = 29.0;
     canvas.drawCircle(bigCenter, bigRadius, Paint()..color = _woodDark);
     canvas.drawCircle(bigCenter, bigRadius, stroke);
-    canvas.drawCircle(
-      bigCenter,
-      21,
-      Paint()..color = const Color(0xFFD99A5B),
-    );
+    canvas.drawCircle(bigCenter, 21, Paint()..color = const Color(0xFFD99A5B));
     canvas.drawCircle(bigCenter, 21, stroke);
 
     // 8 spokes.
@@ -542,18 +529,22 @@ class _ChaiCartPainter extends CustomPainter {
 
     // Small caster wheel on the right.
     const smallCenter = Offset(276, 252);
-    canvas.drawCircle(smallCenter, 11.5, Paint()..color = const Color(0xFF5C3824));
+    canvas.drawCircle(
+      smallCenter,
+      11.5,
+      Paint()..color = const Color(0xFF5C3824),
+    );
     canvas.drawCircle(smallCenter, 11.5, stroke);
     canvas.drawCircle(smallCenter, 5, Paint()..color = const Color(0xFFD99A5B));
     canvas.drawCircle(smallCenter, 5, _stroke(1.8));
   }
 
   Paint _stroke(double width) => Paint()
-        ..color = _outline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
+    ..color = _outline
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;

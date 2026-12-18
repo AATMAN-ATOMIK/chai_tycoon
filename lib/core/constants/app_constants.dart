@@ -20,6 +20,9 @@ abstract final class AppConstants {
   /// Instant Cash reward grants this duration of current CPS.
   static const Duration instantCashDuration = Duration(hours: 1);
 
+  /// Cooldown between Instant Cash rewarded ad claims.
+  static const Duration instantCashCooldown = Duration(minutes: 30);
+
   /// Tap combo cap and decay window.
   static const int maxCombo = 10;
   static const Duration comboDecayDuration = Duration(seconds: 2);

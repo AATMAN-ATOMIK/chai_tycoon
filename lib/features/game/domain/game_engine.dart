@@ -35,9 +35,15 @@ abstract final class GameEngine {
 
   /// Multiplier excluding temporary ad boost (used for permanent scaling & offline).
   static double calculatePermanentMultiplier(GameState state) {
-    final neonDef = UpgradeCatalog.byId(UpgradeCatalog.neonSignId);
-    final neonLevel = state.upgradeLevel(UpgradeCatalog.neonSignId);
-    final neonMult = 1.0 + (neonDef?.effectPerLevel ?? 0.0) * neonLevel;
+    var upgradeMult = 1.0;
+    for (final def in UpgradeCatalog.all) {
+      if (def.effectType == UpgradeEffectType.incomeMultiplier) {
+        final level = state.upgradeLevel(def.id);
+        if (level > 0) {
+          upgradeMult *= 1.0 + def.effectPerLevel * level;
+        }
+      }
+    }
 
     final franchiseMult = PrestigeFormula.permanentMultiplier(
       state.totalFranchisePoints,
@@ -49,7 +55,7 @@ abstract final class GameEngine {
 
     final proMult = state.isPro ? 2.0 : 1.0;
 
-    return neonMult * franchiseMult * kettleMult * proMult;
+    return upgradeMult * franchiseMult * kettleMult * proMult;
   }
 
   static bool isBoostActive(GameState state, DateTime now) {
@@ -115,6 +121,7 @@ abstract final class GameEngine {
       coins: state.coins + earned,
       totalCoinsThisRun: state.totalCoinsThisRun + earned,
       totalCoinsEarnedAllTime: nextAllTime,
+      totalCoinsForPrestige: state.totalCoinsForPrestige + earned,
       highestStallIndex: _nextHighestStall(state, nextAllTime),
       clearBoostExpiresAt: clearExpiredBoost,
     );
@@ -132,6 +139,7 @@ abstract final class GameEngine {
       totalTaps: state.totalTaps + 1,
       totalCoinsThisRun: state.totalCoinsThisRun + earned,
       totalCoinsEarnedAllTime: nextAllTime,
+      totalCoinsForPrestige: state.totalCoinsForPrestige + earned,
       highestStallIndex: _nextHighestStall(state, nextAllTime),
     );
   }
@@ -159,6 +167,7 @@ abstract final class GameEngine {
     return state.copyWith(
       coins: math.max(0.0, state.coins - quote.cost),
       upgradeLevels: updatedLevels,
+      totalUpgradesBought: state.totalUpgradesBought + quote.count,
     );
   }
 
@@ -174,12 +183,36 @@ abstract final class GameEngine {
     return state.copyWith(boostExpiresAt: base.add(duration));
   }
 
+  /// Computes Instant Cash from base CPS and permanent multipliers (excluding temporary ad boost).
+  static double calculateInstantCashAmount(
+    GameState state, {
+    Duration duration = AppConstants.instantCashDuration,
+  }) {
+    return calculateOfflineCps(state) * duration.inSeconds;
+  }
+
+  static bool isInstantCashAvailable(GameState state, DateTime now) {
+    final availableAt = state.instantCashAvailableAt;
+    return availableAt == null || !now.toUtc().isBefore(availableAt);
+  }
+
+  static Duration instantCashCooldownRemaining(GameState state, DateTime now) {
+    final availableAt = state.instantCashAvailableAt;
+    if (availableAt == null) return Duration.zero;
+    final diff = availableAt.difference(now.toUtc());
+    return diff.isNegative ? Duration.zero : diff;
+  }
+
   static GameState grantInstantCash(
     GameState state, {
     required DateTime now,
     Duration duration = AppConstants.instantCashDuration,
+    Duration cooldown = AppConstants.instantCashCooldown,
   }) {
-    final amount = calculateEffectiveCps(state, now) * duration.inSeconds;
+    final safeNow = now.toUtc();
+    if (!isInstantCashAvailable(state, safeNow)) return state;
+
+    final amount = calculateInstantCashAmount(state, duration: duration);
     if (amount <= 0) return state;
     final nextAllTime = state.totalCoinsEarnedAllTime + amount;
     return state.copyWith(
@@ -187,6 +220,7 @@ abstract final class GameEngine {
       totalCoinsThisRun: state.totalCoinsThisRun + amount,
       totalCoinsEarnedAllTime: nextAllTime,
       highestStallIndex: _nextHighestStall(state, nextAllTime),
+      instantCashAvailableAt: safeNow.add(cooldown),
     );
   }
 
@@ -197,7 +231,8 @@ abstract final class GameEngine {
 
   static GameState performFranchise(GameState state, {required DateTime now}) {
     final earnedPoints = PrestigeFormula.calculateEarnablePoints(
-      state.totalCoinsThisRun,
+      state.totalCoinsForPrestige,
+      state.totalFranchisePoints,
     );
     if (earnedPoints <= 0) return state;
 
@@ -247,9 +282,7 @@ abstract final class GameEngine {
       case AchievementMetric.totalCoinsEarnedAllTime:
         return state.totalCoinsEarnedAllTime;
       case AchievementMetric.totalUpgradesBought:
-        return state.upgradeLevels.values
-            .fold<int>(0, (sum, level) => sum + level)
-            .toDouble();
+        return state.totalUpgradesBought.toDouble();
       case AchievementMetric.franchiseCount:
         return state.franchiseCount.toDouble();
       case AchievementMetric.highestStallIndex:
@@ -285,6 +318,7 @@ abstract final class GameEngine {
     GameState state, {
     required double earnedCoins,
     required DateTime now,
+    bool countsForPrestige = true,
   }) {
     if (earnedCoins <= 0) {
       return state.copyWith(lastSavedAt: now.toUtc());
@@ -294,6 +328,9 @@ abstract final class GameEngine {
       coins: state.coins + earnedCoins,
       totalCoinsThisRun: state.totalCoinsThisRun + earnedCoins,
       totalCoinsEarnedAllTime: nextAllTime,
+      totalCoinsForPrestige: countsForPrestige
+          ? state.totalCoinsForPrestige + earnedCoins
+          : state.totalCoinsForPrestige,
       highestStallIndex: _nextHighestStall(state, nextAllTime),
       lastSavedAt: now.toUtc(),
     );

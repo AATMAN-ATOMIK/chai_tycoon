@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// Immutable persisted snapshot of all gameplay progress.
 ///
 /// Transient UI state such as tap combo lives outside [GameState] so rapid
@@ -9,19 +11,24 @@ final class GameState {
     required this.totalTaps,
     required this.totalCoinsThisRun,
     required this.totalCoinsEarnedAllTime,
+    this.totalCoinsForPrestige = 0.0,
     required Map<String, int> upgradeLevels,
+    this.totalUpgradesBought = 0,
     required this.unspentFranchisePoints,
     required this.spentFranchisePoints,
     required Map<String, int> franchisePerkLevels,
     required this.franchiseCount,
     required this.highestStallIndex,
     required this.isPro,
-    required this.boostExpiresAt,
+    DateTime? boostExpiresAt,
+    DateTime? instantCashAvailableAt,
     required Set<String> claimedAchievementIds,
     required DateTime lastSavedAt,
   }) : upgradeLevels = Map<String, int>.unmodifiable(upgradeLevels),
        franchisePerkLevels = Map<String, int>.unmodifiable(franchisePerkLevels),
        claimedAchievementIds = Set<String>.unmodifiable(claimedAchievementIds),
+       boostExpiresAt = boostExpiresAt?.toUtc(),
+       instantCashAvailableAt = instantCashAvailableAt?.toUtc(),
        lastSavedAt = lastSavedAt.toUtc();
 
   factory GameState.initial({required DateTime now}) {
@@ -31,7 +38,9 @@ final class GameState {
       totalTaps: 0,
       totalCoinsThisRun: 0,
       totalCoinsEarnedAllTime: 0,
+      totalCoinsForPrestige: 0,
       upgradeLevels: const <String, int>{},
+      totalUpgradesBought: 0,
       unspentFranchisePoints: 0,
       spentFranchisePoints: 0,
       franchisePerkLevels: const <String, int>{},
@@ -39,19 +48,27 @@ final class GameState {
       highestStallIndex: 0,
       isPro: false,
       boostExpiresAt: null,
+      instantCashAvailableAt: null,
       claimedAchievementIds: const <String>{},
       lastSavedAt: now.toUtc(),
     );
   }
 
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   final int schemaVersion;
   final double coins;
   final int totalTaps;
   final double totalCoinsThisRun;
   final double totalCoinsEarnedAllTime;
+
+  /// Cumulative coins earned from passive ticks, manual taps, and natural
+  /// offline earnings (excludes ad rewards and achievement bonuses).
+  final double totalCoinsForPrestige;
   final Map<String, int> upgradeLevels;
+
+  /// Lifetime count of upgrade levels purchased across all franchise runs.
+  final int totalUpgradesBought;
   final int unspentFranchisePoints;
   final int spentFranchisePoints;
   final Map<String, int> franchisePerkLevels;
@@ -59,6 +76,7 @@ final class GameState {
   final int highestStallIndex;
   final bool isPro;
   final DateTime? boostExpiresAt;
+  final DateTime? instantCashAvailableAt;
   final Set<String> claimedAchievementIds;
   final DateTime lastSavedAt;
 
@@ -75,7 +93,9 @@ final class GameState {
     int? totalTaps,
     double? totalCoinsThisRun,
     double? totalCoinsEarnedAllTime,
+    double? totalCoinsForPrestige,
     Map<String, int>? upgradeLevels,
+    int? totalUpgradesBought,
     int? unspentFranchisePoints,
     int? spentFranchisePoints,
     Map<String, int>? franchisePerkLevels,
@@ -84,6 +104,8 @@ final class GameState {
     bool? isPro,
     DateTime? boostExpiresAt,
     bool clearBoostExpiresAt = false,
+    DateTime? instantCashAvailableAt,
+    bool clearInstantCashAvailableAt = false,
     Set<String>? claimedAchievementIds,
     DateTime? lastSavedAt,
   }) {
@@ -94,7 +116,10 @@ final class GameState {
       totalCoinsThisRun: totalCoinsThisRun ?? this.totalCoinsThisRun,
       totalCoinsEarnedAllTime:
           totalCoinsEarnedAllTime ?? this.totalCoinsEarnedAllTime,
+      totalCoinsForPrestige:
+          totalCoinsForPrestige ?? this.totalCoinsForPrestige,
       upgradeLevels: upgradeLevels ?? this.upgradeLevels,
+      totalUpgradesBought: totalUpgradesBought ?? this.totalUpgradesBought,
       unspentFranchisePoints:
           unspentFranchisePoints ?? this.unspentFranchisePoints,
       spentFranchisePoints: spentFranchisePoints ?? this.spentFranchisePoints,
@@ -105,6 +130,9 @@ final class GameState {
       boostExpiresAt: clearBoostExpiresAt
           ? null
           : (boostExpiresAt ?? this.boostExpiresAt),
+      instantCashAvailableAt: clearInstantCashAvailableAt
+          ? null
+          : (instantCashAvailableAt ?? this.instantCashAvailableAt),
       claimedAchievementIds:
           claimedAchievementIds ?? this.claimedAchievementIds,
       lastSavedAt: lastSavedAt ?? this.lastSavedAt,
@@ -118,7 +146,9 @@ final class GameState {
       'totalTaps': totalTaps,
       'totalCoinsThisRun': totalCoinsThisRun,
       'totalCoinsEarnedAllTime': totalCoinsEarnedAllTime,
+      'totalCoinsForPrestige': totalCoinsForPrestige,
       'upgradeLevels': upgradeLevels,
+      'totalUpgradesBought': totalUpgradesBought,
       'unspentFranchisePoints': unspentFranchisePoints,
       'spentFranchisePoints': spentFranchisePoints,
       'franchisePerkLevels': franchisePerkLevels,
@@ -126,6 +156,9 @@ final class GameState {
       'highestStallIndex': highestStallIndex,
       'isPro': isPro,
       'boostExpiresAtMs': boostExpiresAt?.toUtc().millisecondsSinceEpoch,
+      'instantCashAvailableAtMs': instantCashAvailableAt
+          ?.toUtc()
+          .millisecondsSinceEpoch,
       'claimedAchievementIds': claimedAchievementIds.toList()..sort(),
       'lastSavedAtMs': lastSavedAt.toUtc().millisecondsSinceEpoch,
     };
@@ -135,17 +168,33 @@ final class GameState {
     Map<String, dynamic> json, {
     required DateTime fallbackNow,
   }) {
+    final rawVersion = (json['schemaVersion'] as num?)?.toInt() ?? 1;
+    final migratedVersion = rawVersion < currentSchemaVersion
+        ? currentSchemaVersion
+        : rawVersion;
+    final upgradeLevels = _parseIntMap(json['upgradeLevels']);
+    final totalCoinsEarnedAllTime = _toDouble(json['totalCoinsEarnedAllTime']);
+    final rawPrestigeCoins = json['totalCoinsForPrestige'];
+    final totalCoinsForPrestige = rawPrestigeCoins is num
+        ? _toDouble(rawPrestigeCoins)
+        : totalCoinsEarnedAllTime;
+    final rawUpgradesBought = json['totalUpgradesBought'];
+    final totalUpgradesBought = rawUpgradesBought is num
+        ? math.max(0, rawUpgradesBought.toInt())
+        : upgradeLevels.values.fold<int>(0, (sum, level) => sum + level);
     final boostMs = (json['boostExpiresAtMs'] as num?)?.toInt();
+    final instantCashMs = (json['instantCashAvailableAtMs'] as num?)?.toInt();
     final savedMs = (json['lastSavedAtMs'] as num?)?.toInt();
 
     return GameState(
-      schemaVersion:
-          (json['schemaVersion'] as num?)?.toInt() ?? currentSchemaVersion,
+      schemaVersion: migratedVersion,
       coins: _toDouble(json['coins']),
       totalTaps: (json['totalTaps'] as num?)?.toInt() ?? 0,
       totalCoinsThisRun: _toDouble(json['totalCoinsThisRun']),
-      totalCoinsEarnedAllTime: _toDouble(json['totalCoinsEarnedAllTime']),
-      upgradeLevels: _parseIntMap(json['upgradeLevels']),
+      totalCoinsEarnedAllTime: totalCoinsEarnedAllTime,
+      totalCoinsForPrestige: totalCoinsForPrestige,
+      upgradeLevels: upgradeLevels,
+      totalUpgradesBought: totalUpgradesBought,
       unspentFranchisePoints:
           (json['unspentFranchisePoints'] as num?)?.toInt() ?? 0,
       spentFranchisePoints:
@@ -156,6 +205,9 @@ final class GameState {
       isPro: json['isPro'] as bool? ?? false,
       boostExpiresAt: boostMs != null
           ? DateTime.fromMillisecondsSinceEpoch(boostMs, isUtc: true)
+          : null,
+      instantCashAvailableAt: instantCashMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(instantCashMs, isUtc: true)
           : null,
       claimedAchievementIds: _parseStringSet(json['claimedAchievementIds']),
       lastSavedAt: savedMs != null
@@ -192,7 +244,9 @@ final class GameState {
         other.totalTaps == totalTaps &&
         other.totalCoinsThisRun == totalCoinsThisRun &&
         other.totalCoinsEarnedAllTime == totalCoinsEarnedAllTime &&
+        other.totalCoinsForPrestige == totalCoinsForPrestige &&
         _mapEquals(other.upgradeLevels, upgradeLevels) &&
+        other.totalUpgradesBought == totalUpgradesBought &&
         other.unspentFranchisePoints == unspentFranchisePoints &&
         other.spentFranchisePoints == spentFranchisePoints &&
         _mapEquals(other.franchisePerkLevels, franchisePerkLevels) &&
@@ -201,6 +255,8 @@ final class GameState {
         other.isPro == isPro &&
         other.boostExpiresAt?.millisecondsSinceEpoch ==
             boostExpiresAt?.millisecondsSinceEpoch &&
+        other.instantCashAvailableAt?.millisecondsSinceEpoch ==
+            instantCashAvailableAt?.millisecondsSinceEpoch &&
         _setEquals(other.claimedAchievementIds, claimedAchievementIds) &&
         other.lastSavedAt.millisecondsSinceEpoch ==
             lastSavedAt.millisecondsSinceEpoch;
@@ -213,9 +269,11 @@ final class GameState {
     totalTaps,
     totalCoinsThisRun,
     totalCoinsEarnedAllTime,
+    totalCoinsForPrestige,
     Object.hashAllUnordered(
       upgradeLevels.entries.map((e) => Object.hash(e.key, e.value)),
     ),
+    totalUpgradesBought,
     unspentFranchisePoints,
     spentFranchisePoints,
     Object.hashAllUnordered(
@@ -225,6 +283,7 @@ final class GameState {
     highestStallIndex,
     isPro,
     boostExpiresAt?.millisecondsSinceEpoch,
+    instantCashAvailableAt?.millisecondsSinceEpoch,
     Object.hashAllUnordered(claimedAchievementIds),
     lastSavedAt.millisecondsSinceEpoch,
   );

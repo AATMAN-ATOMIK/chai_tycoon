@@ -5,7 +5,9 @@ void main() {
   group('DurationFormatter.formatCountdown', () {
     test('formats minutes and seconds as MM:SS', () {
       expect(
-        DurationFormatter.formatCountdown(const Duration(minutes: 9, seconds: 42)),
+        DurationFormatter.formatCountdown(
+          const Duration(minutes: 9, seconds: 42),
+        ),
         '09:42',
       );
       expect(
@@ -38,17 +40,16 @@ void main() {
         '45s',
       );
       expect(
-        DurationFormatter.formatElapsed(const Duration(minutes: 2, seconds: 15)),
+        DurationFormatter.formatElapsed(
+          const Duration(minutes: 2, seconds: 15),
+        ),
         '2m 15s',
       );
       expect(
         DurationFormatter.formatElapsed(const Duration(hours: 2, minutes: 15)),
         '2h 15m',
       );
-      expect(
-        DurationFormatter.formatElapsed(const Duration(hours: 8)),
-        '8h',
-      );
+      expect(DurationFormatter.formatElapsed(const Duration(hours: 8)), '8h');
     });
 
     test('clamps negative elapsed durations to 0s', () {

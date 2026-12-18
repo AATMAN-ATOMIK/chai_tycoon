@@ -87,45 +87,45 @@ class AwardsScreen extends ConsumerWidget {
   static _MedalStyle _medalStyleFor(AchievementDefinition def) {
     return switch (def.id) {
       'first_pour' => const _MedalStyle(
-          icon: Icons.local_cafe_rounded,
-          fill: AppColors.warmTile,
-          border: AppColors.floatingRewardBorder,
-        ),
+        icon: Icons.local_cafe_rounded,
+        fill: AppColors.warmTile,
+        border: AppColors.floatingRewardBorder,
+      ),
       'tap_master' => const _MedalStyle(
-          icon: Icons.touch_app_rounded,
-          fill: AppColors.peachTile,
-          border: AppColors.saffron,
-        ),
+        icon: Icons.touch_app_rounded,
+        fill: AppColors.peachTile,
+        border: AppColors.saffron,
+      ),
       'tap_legend' => const _MedalStyle(
-          icon: Icons.bolt_rounded,
-          fill: AppColors.purpleLight,
-          border: AppColors.purple,
-        ),
+        icon: Icons.bolt_rounded,
+        fill: AppColors.purpleLight,
+        border: AppColors.purple,
+      ),
       'first_thousand' || 'hundred_k' || 'first_million' => const _MedalStyle(
-          icon: Icons.monetization_on_rounded,
-          fill: AppColors.floatingRewardBg,
-          border: AppColors.floatingRewardBorder,
-        ),
+        icon: Icons.monetization_on_rounded,
+        fill: AppColors.floatingRewardBg,
+        border: AppColors.floatingRewardBorder,
+      ),
       'first_billion' => const _MedalStyle(
-          icon: Icons.public_rounded,
-          fill: Color(0xFFDCEEF5),
-          border: Color(0xFF349B94),
-        ),
+        icon: Icons.public_rounded,
+        fill: Color(0xFFDCEEF5),
+        border: Color(0xFF349B94),
+      ),
       'gear_up' => const _MedalStyle(
-          icon: Icons.build_rounded,
-          fill: Color(0xFFDFF0E3),
-          border: AppColors.green,
-        ),
+        icon: Icons.build_rounded,
+        fill: Color(0xFFDFF0E3),
+        border: AppColors.green,
+      ),
       'first_franchise' => const _MedalStyle(
-          icon: Icons.workspace_premium_rounded,
-          fill: AppColors.purpleLight,
-          border: AppColors.purple,
-        ),
+        icon: Icons.workspace_premium_rounded,
+        fill: AppColors.purpleLight,
+        border: AppColors.purple,
+      ),
       _ => const _MedalStyle(
-          icon: Icons.emoji_events_rounded,
-          fill: AppColors.warmTile,
-          border: AppColors.floatingRewardBorder,
-        ),
+        icon: Icons.emoji_events_rounded,
+        fill: AppColors.warmTile,
+        border: AppColors.floatingRewardBorder,
+      ),
     };
   }
 }
@@ -186,24 +186,17 @@ class _UnlockedCounterPill extends StatelessWidget {
   }
 }
 
-@ChaiPreview(
-  name: 'Awards Screen',
-  group: 'Screens',
-  size: Size(390, 760),
-)
+@ChaiPreview(name: 'Awards Screen', group: 'Screens', size: Size(390, 760))
 Widget awardsScreenPreview() => ProviderScope(
-      overrides: [
-        initialGameStateProvider.overrideWithValue(
-          GameState.initial(now: DateTime.utc(2026)).copyWith(
-            totalTaps: 640,
-            totalCoinsEarnedAllTime: 1500000,
-            franchiseCount: 1,
-            claimedAchievementIds: const {'first_pour'},
-          ),
-        ),
-      ],
-      child: const Scaffold(
-        backgroundColor: AppColors.cream,
-        body: AwardsScreen(),
+  overrides: [
+    initialGameStateProvider.overrideWithValue(
+      GameState.initial(now: DateTime.utc(2026)).copyWith(
+        totalTaps: 640,
+        totalCoinsEarnedAllTime: 1500000,
+        franchiseCount: 1,
+        claimedAchievementIds: const {'first_pour'},
       ),
-    );
+    ),
+  ],
+  child: const Scaffold(backgroundColor: AppColors.cream, body: AwardsScreen()),
+);

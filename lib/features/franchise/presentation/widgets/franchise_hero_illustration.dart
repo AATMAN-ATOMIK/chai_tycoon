@@ -30,9 +30,7 @@ class FranchiseHeroIllustration extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          CustomPaint(
-            painter: _FranchiseHeroPainter(highestStallIndex),
-          ),
+          CustomPaint(painter: _FranchiseHeroPainter(highestStallIndex)),
           const Positioned(
             left: 0,
             right: 0,
@@ -287,10 +285,7 @@ class _FranchiseHeroPainter extends CustomPainter {
           Rect.fromLTWH(centerX - 6, baseY - 40, 12, 24),
           lmPaint,
         );
-        canvas.drawRect(
-          Rect.fromLTWH(centerX - 6, baseY - 40, 12, 24),
-          stroke,
-        );
+        canvas.drawRect(Rect.fromLTWH(centerX - 6, baseY - 40, 12, 24), stroke);
         canvas.drawCircle(
           Offset(centerX, baseY - 33),
           3,
@@ -301,10 +296,7 @@ class _FranchiseHeroPainter extends CustomPainter {
           Rect.fromLTWH(centerX - 8, baseY - 36, 16, 20),
           lmPaint,
         );
-        canvas.drawRect(
-          Rect.fromLTWH(centerX - 8, baseY - 36, 16, 20),
-          stroke,
-        );
+        canvas.drawRect(Rect.fromLTWH(centerX - 8, baseY - 36, 16, 20), stroke);
         canvas.drawLine(
           Offset(centerX, baseY - 44),
           Offset(centerX, baseY - 36),
@@ -349,11 +341,11 @@ class _FranchiseHeroPainter extends CustomPainter {
   }
 
   Paint _stroke(double width) => Paint()
-        ..color = _ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
+    ..color = _ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
 
   @override
   bool shouldRepaint(covariant _FranchiseHeroPainter oldDelegate) =>
@@ -364,6 +356,6 @@ enum _CityLandmark { dome, clockTower, spire }
 
 @ChaiPreview(name: 'Franchise Hero Illustration', group: 'Franchise')
 Widget franchiseHeroIllustrationPreview() => const SizedBox(
-      width: 340,
-      child: FranchiseHeroIllustration(highestStallIndex: 1),
-    );
+  width: 340,
+  child: FranchiseHeroIllustration(highestStallIndex: 1),
+);

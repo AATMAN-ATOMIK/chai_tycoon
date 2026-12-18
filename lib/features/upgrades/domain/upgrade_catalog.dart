@@ -60,6 +60,7 @@ abstract final class UpgradeCatalog {
       name: 'Neon Sign',
       description: 'Attracts evening crowds for +10% total income per level.',
       baseCost: 2000,
+      costGrowthRate: 1.55,
       effectType: UpgradeEffectType.incomeMultiplier,
       effectPerLevel: 0.10,
       maxLevel: 20,
@@ -67,9 +68,37 @@ abstract final class UpgradeCatalog {
     ),
   ];
 
-  static final Map<String, UpgradeDefinition> _byId = {
-    for (final upgrade in all) upgrade.id: upgrade,
-  };
+  static final Map<String, UpgradeDefinition> _byId = _buildIndex();
+
+  static Map<String, UpgradeDefinition> _buildIndex() {
+    assert(debugValidateCatalog(all));
+    return {for (final upgrade in all) upgrade.id: upgrade};
+  }
+
+  /// Validates that [catalog] has unique IDs and strictly ascending `sortOrder`.
+  static bool debugValidateCatalog(List<UpgradeDefinition> catalog) {
+    final seenIds = <String>{};
+    final seenSortOrders = <int>{};
+    int? previousSortOrder;
+    for (final def in catalog) {
+      if (!seenIds.add(def.id)) {
+        throw StateError('Duplicate upgrade id: ${def.id}');
+      }
+      if (!seenSortOrders.add(def.sortOrder)) {
+        throw StateError(
+          'Duplicate sortOrder ${def.sortOrder} on upgrade ${def.id}',
+        );
+      }
+      if (previousSortOrder != null && def.sortOrder <= previousSortOrder) {
+        throw StateError(
+          'Upgrade ${def.id} sortOrder (${def.sortOrder}) must be strictly '
+          'greater than previous ($previousSortOrder)',
+        );
+      }
+      previousSortOrder = def.sortOrder;
+    }
+    return true;
+  }
 
   static UpgradeDefinition? byId(String id) => _byId[id];
 }

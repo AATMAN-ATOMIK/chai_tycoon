@@ -10,6 +10,7 @@ import '../data/game_save_repository.dart';
 import '../domain/game_engine.dart';
 import '../domain/game_state.dart';
 import 'combo_provider.dart';
+import 'game_providers.dart';
 
 final gameSaveRepositoryProvider = Provider<GameSaveRepository>(
   (ref) => GameSaveRepository(ref.watch(storageServiceProvider)),
@@ -27,12 +28,33 @@ final class GameController extends Notifier<GameState> {
   Timer? _tickTimer;
   Timer? _autosaveTimer;
   late DateTime _lastTickAt;
+  double? _pendingOfflineBonus;
+  bool _claimingOfflineBonus = false;
+
+  /// Pending 2x offline bonus coins available for the current Welcome Back prompt.
+  double? get pendingOfflineBonus => _pendingOfflineBonus;
+
+  /// Remaining cooldown before Instant Cash can be claimed again.
+  Duration get instantCashCooldownRemaining =>
+      GameEngine.instantCashCooldownRemaining(
+        state,
+        ref.read(clockProvider).now(),
+      );
+
+  /// Whether Instant Cash is currently off cooldown.
+  bool get isInstantCashAvailable =>
+      GameEngine.isInstantCashAvailable(state, ref.read(clockProvider).now());
 
   @override
   GameState build() {
     final clock = ref.read(clockProvider);
     final initial = ref.read(initialGameStateProvider);
+    final initialOffline = ref.read(initialOfflineEarningsProvider);
     _lastTickAt = clock.now();
+    _pendingOfflineBonus =
+        (initialOffline != null && initialOffline.earnedCoins > 0)
+        ? initialOffline.earnedCoins
+        : null;
 
     _tickTimer = Timer.periodic(AppConstants.tickDuration, (_) => tickNow());
     _autosaveTimer = Timer.periodic(
@@ -101,6 +123,12 @@ final class GameController extends Notifier<GameState> {
   }
 
   Future<bool> claimInstantCash() async {
+    final nowBeforeAd = ref.read(clockProvider).now();
+    if (!GameEngine.isInstantCashAvailable(state, nowBeforeAd) ||
+        GameEngine.calculateInstantCashAmount(state) <= 0) {
+      return false;
+    }
+
     final rewarded = await ref.read(adsServiceProvider).showRewardedAd();
     if (!rewarded) return false;
 
@@ -131,29 +159,46 @@ final class GameController extends Notifier<GameState> {
     final restored = await ref.read(purchaseServiceProvider).restorePurchases();
     if (!restored) return false;
 
-    state = GameEngine.unlockPro(state);
+    final next = GameEngine.unlockPro(state);
+    if (identical(next, state)) return true;
+
+    state = next;
     unawaited(ref.read(analyticsServiceProvider).logEvent('pro_restored'));
     await saveNow();
     return true;
   }
 
-  Future<bool> claimDoubleOfflineBonus(double bonusCoins) async {
-    if (bonusCoins <= 0) return false;
-    final rewarded = await ref.read(adsServiceProvider).showRewardedAd();
-    if (!rewarded) return false;
+  Future<bool> claimDoubleOfflineBonus() async {
+    final bonusCoins = _pendingOfflineBonus;
+    if (bonusCoins == null || bonusCoins <= 0 || _claimingOfflineBonus) {
+      return false;
+    }
 
-    final now = ref.read(clockProvider).now();
-    state = GameEngine.applyOfflineEarnings(
-      state,
-      earnedCoins: bonusCoins,
-      now: now,
-    );
-    unawaited(ref.read(audioServiceProvider).playCoin());
-    unawaited(
-      ref.read(analyticsServiceProvider).logEvent('offline_2x_claimed'),
-    );
-    await saveNow();
-    return true;
+    _claimingOfflineBonus = true;
+    try {
+      final rewarded = await ref.read(adsServiceProvider).showRewardedAd();
+      if (!rewarded) return false;
+
+      final pending = _pendingOfflineBonus;
+      if (pending == null || pending <= 0) return false;
+      _pendingOfflineBonus = null;
+
+      final now = ref.read(clockProvider).now();
+      state = GameEngine.applyOfflineEarnings(
+        state,
+        earnedCoins: pending,
+        now: now,
+        countsForPrestige: false,
+      );
+      unawaited(ref.read(audioServiceProvider).playCoin());
+      unawaited(
+        ref.read(analyticsServiceProvider).logEvent('offline_2x_claimed'),
+      );
+      await saveNow();
+      return true;
+    } finally {
+      _claimingOfflineBonus = false;
+    }
   }
 
   bool performFranchise() {

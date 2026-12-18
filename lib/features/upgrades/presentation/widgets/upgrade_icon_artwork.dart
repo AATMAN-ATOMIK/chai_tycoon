@@ -33,18 +33,22 @@ class UpgradeIconArtwork extends StatelessWidget {
 
   _UpgradeTileConfig _resolveConfig(String id) {
     return switch (id) {
-      UpgradeCatalog.betterStoveId =>
-        const _UpgradeTileConfig(AppColors.peachTile),
-      UpgradeCatalog.chaiMasalaId =>
-        const _UpgradeTileConfig(AppColors.peachTile),
-      UpgradeCatalog.helperRameshId =>
-        const _UpgradeTileConfig(Color(0xFFDFF0E3)),
-      UpgradeCatalog.deliveryBoyId =>
-        const _UpgradeTileConfig(Color(0xFFDCEEF5)),
-      UpgradeCatalog.secondCartId =>
-        const _UpgradeTileConfig(AppColors.tanTile),
-      UpgradeCatalog.neonSignId =>
-        const _UpgradeTileConfig(Color(0xFFECE2FA)),
+      UpgradeCatalog.betterStoveId => const _UpgradeTileConfig(
+        AppColors.peachTile,
+      ),
+      UpgradeCatalog.chaiMasalaId => const _UpgradeTileConfig(
+        AppColors.peachTile,
+      ),
+      UpgradeCatalog.helperRameshId => const _UpgradeTileConfig(
+        Color(0xFFDFF0E3),
+      ),
+      UpgradeCatalog.deliveryBoyId => const _UpgradeTileConfig(
+        Color(0xFFDCEEF5),
+      ),
+      UpgradeCatalog.secondCartId => const _UpgradeTileConfig(
+        AppColors.tanTile,
+      ),
+      UpgradeCatalog.neonSignId => const _UpgradeTileConfig(Color(0xFFECE2FA)),
       _ => const _UpgradeTileConfig(AppColors.warmTile),
     };
   }
@@ -245,11 +249,7 @@ class _UpgradeArtworkPainter extends CustomPainter {
         Paint()..color = const Color(0xFF56443B),
       );
       canvas.drawCircle(Offset(cx, 36), 5.5, stroke);
-      canvas.drawCircle(
-        Offset(cx, 36),
-        2.2,
-        Paint()..color = AppColors.tan,
-      );
+      canvas.drawCircle(Offset(cx, 36), 2.2, Paint()..color = AppColors.tan);
     }
 
     // Delivery box on back.
@@ -370,11 +370,11 @@ class _UpgradeArtworkPainter extends CustomPainter {
   }
 
   Paint _stroke(double width) => Paint()
-        ..color = _ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
+    ..color = _ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
 
   @override
   bool shouldRepaint(covariant _UpgradeArtworkPainter oldDelegate) =>
@@ -383,14 +383,14 @@ class _UpgradeArtworkPainter extends CustomPainter {
 
 @ChaiPreview(name: 'Upgrade Icon Artworks', group: 'Upgrades')
 Widget upgradeIconArtworkPreview() => const Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        UpgradeIconArtwork(upgradeId: UpgradeCatalog.betterStoveId),
-        UpgradeIconArtwork(upgradeId: UpgradeCatalog.chaiMasalaId),
-        UpgradeIconArtwork(upgradeId: UpgradeCatalog.helperRameshId),
-        UpgradeIconArtwork(upgradeId: UpgradeCatalog.deliveryBoyId),
-        UpgradeIconArtwork(upgradeId: UpgradeCatalog.secondCartId),
-        UpgradeIconArtwork(upgradeId: UpgradeCatalog.neonSignId),
-      ],
-    );
+  spacing: 10,
+  runSpacing: 10,
+  children: [
+    UpgradeIconArtwork(upgradeId: UpgradeCatalog.betterStoveId),
+    UpgradeIconArtwork(upgradeId: UpgradeCatalog.chaiMasalaId),
+    UpgradeIconArtwork(upgradeId: UpgradeCatalog.helperRameshId),
+    UpgradeIconArtwork(upgradeId: UpgradeCatalog.deliveryBoyId),
+    UpgradeIconArtwork(upgradeId: UpgradeCatalog.secondCartId),
+    UpgradeIconArtwork(upgradeId: UpgradeCatalog.neonSignId),
+  ],
+);

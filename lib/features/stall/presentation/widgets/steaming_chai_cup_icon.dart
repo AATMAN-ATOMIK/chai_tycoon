@@ -5,10 +5,7 @@ import '../../../../core/widgets/chai_preview.dart';
 
 /// Steaming chai cup vector icon used inside the `TAP TO BREW` button.
 class SteamingChaiCupIcon extends StatelessWidget {
-  const SteamingChaiCupIcon({
-    this.size = 30,
-    super.key,
-  });
+  const SteamingChaiCupIcon({this.size = 30, super.key});
 
   final double size;
 
@@ -17,9 +14,7 @@ class SteamingChaiCupIcon extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: const _SteamingChaiCupPainter(),
-      ),
+      child: CustomPaint(painter: const _SteamingChaiCupPainter()),
     );
   }
 }
@@ -92,10 +87,10 @@ class _SteamingChaiCupPainter extends CustomPainter {
 
 @ChaiPreview(name: 'Steaming Chai Cup Icon', group: 'Stall')
 Widget steamingChaiCupIconPreview() => Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.saffron,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: const SteamingChaiCupIcon(size: 34),
-    );
+  padding: const EdgeInsets.all(12),
+  decoration: BoxDecoration(
+    color: AppColors.saffron,
+    borderRadius: BorderRadius.circular(14),
+  ),
+  child: const SteamingChaiCupIcon(size: 34),
+);

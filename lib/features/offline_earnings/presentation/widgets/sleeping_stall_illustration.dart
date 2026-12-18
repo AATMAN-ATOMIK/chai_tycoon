@@ -6,10 +6,7 @@ import '../../../../core/widgets/chai_preview.dart';
 /// Dawn illustration of the sleeping chai stall and stretching chaiwala
 /// shown inside the Welcome Back offline-earnings modal.
 class SleepingStallIllustration extends StatelessWidget {
-  const SleepingStallIllustration({
-    this.height = 132,
-    super.key,
-  });
+  const SleepingStallIllustration({this.height = 132, super.key});
 
   final double height;
 
@@ -70,10 +67,8 @@ class _SleepingStallPainter extends CustomPainter {
     );
 
     // Dawn crescent moon.
-    final moonOuter = Path()
-      ..addOval(const Rect.fromLTWH(18, 12, 22, 22));
-    final moonCut = Path()
-      ..addOval(const Rect.fromLTWH(24, 10, 20, 20));
+    final moonOuter = Path()..addOval(const Rect.fromLTWH(18, 12, 22, 22));
+    final moonCut = Path()..addOval(const Rect.fromLTWH(24, 10, 20, 20));
     final moon = Path.combine(PathOperation.difference, moonOuter, moonCut);
     canvas.drawPath(moon, Paint()..color = AppColors.coinGold);
     canvas.drawPath(moon, _stroke(1.4));
@@ -291,18 +286,16 @@ class _SleepingStallPainter extends CustomPainter {
   }
 
   Paint _stroke(double width) => Paint()
-        ..color = _ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
+    ..color = _ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 @ChaiPreview(name: 'Sleeping Stall Illustration', group: 'Modals & Sheets')
-Widget sleepingStallIllustrationPreview() => const SizedBox(
-      width: 310,
-      child: SleepingStallIllustration(),
-    );
+Widget sleepingStallIllustrationPreview() =>
+    const SizedBox(width: 310, child: SleepingStallIllustration());

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/duration_formatter.dart';
 import '../../../core/utils/number_formatter.dart';
@@ -34,10 +33,11 @@ class BoostsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final remaining = ref.watch(boostRemainingProvider);
-    final cps = ref.watch(cpsProvider);
+    final instantCashAmount = ref.watch(instantCashAmountProvider);
+    final instantCashCooldown = ref.watch(instantCashCooldownRemainingProvider);
     final isPro = ref.watch(gameControllerProvider.select((s) => s.isPro));
     final boostActive = remaining > Duration.zero;
-    final instantCashAmount = cps * AppConstants.instantCashDuration.inSeconds;
+    final onInstantCashCooldown = instantCashCooldown > Duration.zero;
 
     return ChaiBottomSheetShell(
       title: 'BOOSTS & SHOP',
@@ -108,14 +108,20 @@ class BoostsSheet extends ConsumerWidget {
             subtitle: '1 hour of earnings',
             chips: [
               ChaiLevelBadge(
-                label: '+${NumberFormatter.format(instantCashAmount)} coins',
-                backgroundColor: AppColors.softGreenBg,
-                textColor: AppColors.positiveGreen,
+                label: onInstantCashCooldown
+                    ? 'COOLDOWN ${DurationFormatter.formatCountdown(instantCashCooldown)}'
+                    : '+${NumberFormatter.format(instantCashAmount)} coins',
+                backgroundColor: onInstantCashCooldown
+                    ? AppColors.warmTile
+                    : AppColors.softGreenBg,
+                textColor: onInstantCashCooldown
+                    ? AppColors.chaiBrown
+                    : AppColors.positiveGreen,
                 fontSize: 9.5,
               ),
             ],
             trailing: _WatchAdPillButton(
-              enabled: instantCashAmount > 0,
+              enabled: instantCashAmount > 0 && !onInstantCashCooldown,
               onPressed: () =>
                   ref.read(gameControllerProvider.notifier).claimInstantCash(),
             ),
@@ -219,10 +225,7 @@ class BoostsSheet extends ConsumerWidget {
 }
 
 class _WatchAdPillButton extends StatelessWidget {
-  const _WatchAdPillButton({
-    required this.enabled,
-    required this.onPressed,
-  });
+  const _WatchAdPillButton({required this.enabled, required this.onPressed});
 
   final bool enabled;
   final VoidCallback onPressed;
@@ -281,15 +284,12 @@ class _WatchAdPillButton extends StatelessWidget {
   size: Size(390, 520),
 )
 Widget boostsSheetPreview() => ProviderScope(
-      overrides: [
-        initialGameStateProvider.overrideWithValue(
-          GameState.initial(now: DateTime.utc(2026)).copyWith(
-            upgradeLevels: const {'better_stove': 10, 'helper_ramesh': 600},
-          ),
-        ),
-      ],
-      child: const Align(
-        alignment: Alignment.bottomCenter,
-        child: BoostsSheet(),
+  overrides: [
+    initialGameStateProvider.overrideWithValue(
+      GameState.initial(now: DateTime.utc(2026)).copyWith(
+        upgradeLevels: const {'better_stove': 10, 'helper_ramesh': 600},
       ),
-    );
+    ),
+  ],
+  child: const Align(alignment: Alignment.bottomCenter, child: BoostsSheet()),
+);

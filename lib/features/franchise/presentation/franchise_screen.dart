@@ -28,7 +28,7 @@ class FranchiseScreen extends ConsumerWidget {
       gameControllerProvider.select(
         (s) => (
           coins: s.coins,
-          totalCoinsThisRun: s.totalCoinsThisRun,
+          totalCoinsForPrestige: s.totalCoinsForPrestige,
           totalFranchisePoints: s.totalFranchisePoints,
           unspentFp: s.unspentFranchisePoints,
           highestStallIndex: s.highestStallIndex,
@@ -37,20 +37,23 @@ class FranchiseScreen extends ConsumerWidget {
       ),
     );
 
-    final earnableFp =
-        PrestigeFormula.calculateEarnablePoints(slice.totalCoinsThisRun);
-    final currentMult =
-        PrestigeFormula.permanentMultiplier(slice.totalFranchisePoints);
+    final earnableFp = PrestigeFormula.calculateEarnablePoints(
+      slice.totalCoinsForPrestige,
+      slice.totalFranchisePoints,
+    );
+    final currentMult = PrestigeFormula.permanentMultiplier(
+      slice.totalFranchisePoints,
+    );
     final afterMult = PrestigeFormula.permanentMultiplier(
       slice.totalFranchisePoints + earnableFp,
     );
 
-    final nextFpTargetIndex = earnableFp + 1;
-    final nextFpThreshold = nextFpTargetIndex *
-        nextFpTargetIndex *
-        PrestigeFormula.coinsPerPointScale;
-    final nextFpProgress =
-        (slice.totalCoinsThisRun / nextFpThreshold).clamp(0.0, 1.0);
+    final nextTotalFp = slice.totalFranchisePoints + earnableFp + 1;
+    final nextFpThreshold = PrestigeFormula.coinsRequiredForTotalPoints(
+      nextTotalFp,
+    );
+    final nextFpProgress = (slice.totalCoinsForPrestige / nextFpThreshold)
+        .clamp(0.0, 1.0);
     final canFranchise = earnableFp > 0;
 
     return SingleChildScrollView(
@@ -89,10 +92,10 @@ class FranchiseScreen extends ConsumerWidget {
                   'Reset your progress for a permanent earnings multiplier.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.chaiBrown,
-                      ),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.chaiBrown,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 ChaiMultiplierComparisonCard(
@@ -113,8 +116,9 @@ class FranchiseScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           ChaiChunkyButton(
             onPressed: canFranchise
-                ? () =>
-                    ref.read(gameControllerProvider.notifier).performFranchise()
+                ? () => ref
+                      .read(gameControllerProvider.notifier)
+                      .performFranchise()
                 : null,
             tone: canFranchise
                 ? ChaiButtonTone.saffron
@@ -136,13 +140,13 @@ class FranchiseScreen extends ConsumerWidget {
                 Text(
                   'OPEN FRANCHISE',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                        color: canFranchise
-                            ? AppColors.deepBrown
-                            : AppColors.disabledText,
-                      ),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: canFranchise
+                        ? AppColors.deepBrown
+                        : AppColors.disabledText,
+                  ),
                 ),
               ],
             ),
@@ -179,11 +183,11 @@ class FranchiseScreen extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                        color: AppColors.chaiBrown,
-                      ),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                    color: AppColors.chaiBrown,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -195,7 +199,10 @@ class FranchiseScreen extends ConsumerWidget {
                 textColor: AppColors.deepBrown,
                 fontSize: 10.5,
                 borderRadius: 12,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
               ),
             ],
           ),
@@ -266,8 +273,8 @@ class _FranchisePerkRow extends ConsumerWidget {
           : ChaiChunkyButton(
               onPressed: canBuy
                   ? () => ref
-                      .read(gameControllerProvider.notifier)
-                      .buyFranchisePerk(perk.id)
+                        .read(gameControllerProvider.notifier)
+                        .buyFranchisePerk(perk.id)
                   : null,
               tone: canBuy ? ChaiButtonTone.saffron : ChaiButtonTone.disabled,
               width: 80,
@@ -284,8 +291,9 @@ class _FranchisePerkRow extends ConsumerWidget {
                       fontSize: 8,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
-                      color:
-                          canBuy ? AppColors.deepBrown : AppColors.disabledText,
+                      color: canBuy
+                          ? AppColors.deepBrown
+                          : AppColors.disabledText,
                     ),
                   ),
                   Text(
@@ -293,8 +301,9 @@ class _FranchisePerkRow extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color:
-                          canBuy ? AppColors.deepBrown : AppColors.disabledText,
+                      color: canBuy
+                          ? AppColors.deepBrown
+                          : AppColors.disabledText,
                     ),
                   ),
                 ],
@@ -304,30 +313,28 @@ class _FranchisePerkRow extends ConsumerWidget {
   }
 }
 
-@ChaiPreview(
-  name: 'Franchise Screen',
-  group: 'Screens',
-  size: Size(390, 800),
-)
+@ChaiPreview(name: 'Franchise Screen', group: 'Screens', size: Size(390, 800))
 Widget franchiseScreenPreview() => ProviderScope(
-      overrides: [
-        initialGameStateProvider.overrideWithValue(
-          GameState.initial(now: DateTime.utc(2026)).copyWith(
-            coins: 35000000,
-            totalCoinsThisRun: 35000000,
-            unspentFranchisePoints: 12,
-            spentFranchisePoints: 5,
-            franchiseCount: 1,
-            highestStallIndex: 1,
-            franchisePerkLevels: const {
-              FranchisePerkCatalog.goldenKettleId: 2,
-              FranchisePerkCatalog.quickStartId: 1,
-            },
-          ),
-        ),
-      ],
-      child: const Scaffold(
-        backgroundColor: AppColors.cream,
-        body: FranchiseScreen(),
+  overrides: [
+    initialGameStateProvider.overrideWithValue(
+      GameState.initial(now: DateTime.utc(2026)).copyWith(
+        coins: 35000000,
+        totalCoinsThisRun: 35000000,
+        totalCoinsEarnedAllTime: 35000000,
+        totalCoinsForPrestige: 35000000,
+        unspentFranchisePoints: 12,
+        spentFranchisePoints: 5,
+        franchiseCount: 1,
+        highestStallIndex: 1,
+        franchisePerkLevels: const {
+          FranchisePerkCatalog.goldenKettleId: 2,
+          FranchisePerkCatalog.quickStartId: 1,
+        },
       ),
-    );
+    ),
+  ],
+  child: const Scaffold(
+    backgroundColor: AppColors.cream,
+    body: FranchiseScreen(),
+  ),
+);
