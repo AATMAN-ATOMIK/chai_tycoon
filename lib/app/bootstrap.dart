@@ -30,17 +30,22 @@ Future<void> bootstrap() async {
   OfflineEarningsResult? offlineResult;
 
   if (loaded != null) {
-    final offlineCps = GameEngine.calculateOfflineCps(loaded);
-    offlineResult = OfflineCalculator.calculate(
-      lastSavedAt: loaded.lastSavedAt,
-      now: now,
-      cps: offlineCps,
-    );
-    initialState = GameEngine.applyOfflineEarnings(
-      loaded,
-      earnedCoins: offlineResult.earnedCoins,
-      now: now,
-    );
+    if (now.isBefore(loaded.lastSavedAt)) {
+      // Wall clock moved backwards since last save: ignore negative elapsed time.
+      initialState = loaded;
+    } else {
+      final offlineCps = GameEngine.calculateOfflineCps(loaded);
+      offlineResult = OfflineCalculator.calculate(
+        lastSavedAt: loaded.lastSavedAt,
+        now: now,
+        cps: offlineCps,
+      );
+      initialState = GameEngine.applyOfflineEarnings(
+        loaded,
+        earnedCoins: offlineResult.earnedCoins,
+        now: now,
+      );
+    }
   }
 
   final overrides = <Override>[

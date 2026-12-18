@@ -10,6 +10,7 @@ import '../../upgrades/domain/upgrade_definition.dart';
 import '../data/game_save_repository.dart';
 import '../domain/game_engine.dart';
 import '../domain/game_state.dart';
+import '../domain/offline_calculator.dart';
 import 'combo_provider.dart';
 import 'game_providers.dart';
 
@@ -28,12 +29,19 @@ final gameControllerProvider = NotifierProvider<GameController, GameState>(
 final class GameController extends Notifier<GameState> {
   Timer? _tickTimer;
   Timer? _autosaveTimer;
-  late DateTime _lastTickAt;
+  late Duration _lastTickElapsed;
+  late DateTime _lastSavedWallAt;
+  DateTime? _pausedWallAt;
+  bool _isPaused = false;
   double? _pendingOfflineBonus;
   bool _claimingOfflineBonus = false;
   late double _baseCps;
   late double _baseTapCoins;
   late double _permanentMultiplier;
+
+  /// Whether the periodic tick and autosave timers are currently active.
+  bool get areTimersActive =>
+      (_tickTimer?.isActive ?? false) && (_autosaveTimer?.isActive ?? false);
 
   /// Cached base coins/sec (sum of CPS upgrades before multipliers).
   double get cachedBaseCps => _baseCps;
@@ -63,26 +71,35 @@ final class GameController extends Notifier<GameState> {
     final clock = ref.read(clockProvider);
     final initial = ref.read(initialGameStateProvider);
     final initialOffline = ref.read(initialOfflineEarningsProvider);
-    _lastTickAt = clock.now();
+    _lastTickElapsed = clock.elapsed;
     _pendingOfflineBonus =
         (initialOffline != null && initialOffline.earnedCoins > 0)
         ? initialOffline.earnedCoins
         : null;
 
+    _startTimers();
+    ref.onDispose(_stopTimers);
+
+    final initialState = initial ?? GameState.initial(now: clock.now());
+    _lastSavedWallAt = initialState.lastSavedAt;
+    _recomputeDerivedRates(initialState);
+    return initialState;
+  }
+
+  void _startTimers() {
+    _stopTimers();
     _tickTimer = Timer.periodic(AppConstants.tickDuration, (_) => tickNow());
     _autosaveTimer = Timer.periodic(
       AppConstants.autosaveInterval,
       (_) => unawaited(saveNow()),
     );
+  }
 
-    ref.onDispose(() {
-      _tickTimer?.cancel();
-      _autosaveTimer?.cancel();
-    });
-
-    final initialState = initial ?? GameState.initial(now: _lastTickAt);
-    _recomputeDerivedRates(initialState);
-    return initialState;
+  void _stopTimers() {
+    _tickTimer?.cancel();
+    _tickTimer = null;
+    _autosaveTimer?.cancel();
+    _autosaveTimer = null;
   }
 
   void _recomputeDerivedRates(GameState target) {
@@ -91,11 +108,13 @@ final class GameController extends Notifier<GameState> {
     _permanentMultiplier = GameEngine.calculatePermanentMultiplier(target);
   }
 
-  /// Advances simulation using elapsed time from the injectable [Clock].
+  /// Advances simulation using monotonic elapsed time from the injectable [Clock].
   void tickNow() {
-    final now = ref.read(clockProvider).now();
-    final elapsedMs = now.difference(_lastTickAt).inMilliseconds;
-    _lastTickAt = now;
+    final clock = ref.read(clockProvider);
+    final elapsedNow = clock.elapsed;
+    final delta = elapsedNow - _lastTickElapsed;
+    _lastTickElapsed = elapsedNow;
+    final elapsedMs = delta.inMilliseconds;
     if (elapsedMs <= 0) return;
 
     // Clamp single-tick delta so debugger pauses don't duplicate offline earnings.
@@ -103,13 +122,69 @@ final class GameController extends Notifier<GameState> {
     final next = GameEngine.tick(
       state,
       dtSeconds: dtSeconds,
-      now: now,
+      now: clock.now(),
       baseCps: _baseCps,
       permanentMultiplier: _permanentMultiplier,
     );
     if (!identical(next, state)) {
       state = next;
     }
+  }
+
+  /// Saves immediately and pauses simulation/autosave timers on app backgrounding.
+  void handleAppBackgrounded() {
+    if (!_isPaused) {
+      tickNow();
+      _pausedWallAt = ref.read(clockProvider).now();
+      _isPaused = true;
+      _stopTimers();
+    }
+    unawaited(saveNow());
+  }
+
+  /// Applies capped offline earnings on resume, resets tick timestamp, and restarts timers.
+  OfflineEarningsResult? handleAppResumed() {
+    final clock = ref.read(clockProvider);
+    final now = clock.now();
+    _lastTickElapsed = clock.elapsed;
+    _startTimers();
+
+    if (!_isPaused) return null;
+    _isPaused = false;
+
+    final awaySince = _pausedWallAt ?? _lastSavedWallAt;
+    _pausedWallAt = null;
+
+    // Ignore negative elapsed duration if the wall clock moved backwards.
+    if (now.isBefore(awaySince)) {
+      return null;
+    }
+
+    final offlineCps = GameEngine.calculateOfflineCps(
+      state,
+      baseCps: _baseCps,
+      permanentMultiplier: _permanentMultiplier,
+    );
+    final result = OfflineCalculator.calculate(
+      lastSavedAt: awaySince,
+      now: now,
+      cps: offlineCps,
+    );
+
+    if (result.earnedCoins > 0) {
+      state = GameEngine.applyOfflineEarnings(
+        state,
+        earnedCoins: result.earnedCoins,
+        now: now,
+      );
+      _lastSavedWallAt = now;
+    }
+
+    if (result.shouldShowDialog) {
+      _pendingOfflineBonus = result.earnedCoins;
+      ref.read(pendingOfflineEarningsProvider.notifier).present(result);
+    }
+    return result;
   }
 
   void tap() {
@@ -289,8 +364,11 @@ final class GameController extends Notifier<GameState> {
   Future<void> saveNow() async {
     try {
       final now = ref.read(clockProvider).now();
-      final stamped = state.copyWith(lastSavedAt: now);
-      state = stamped;
+      final effectiveSavedAt = now.isBefore(_lastSavedWallAt)
+          ? _lastSavedWallAt
+          : now;
+      _lastSavedWallAt = effectiveSavedAt;
+      final stamped = state.copyWith(lastSavedAt: effectiveSavedAt);
       await ref.read(gameSaveRepositoryProvider).save(stamped);
     } catch (error, stackTrace) {
       developer.log(

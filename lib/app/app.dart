@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,13 +21,19 @@ class _ChaiEmpireAppState extends ConsumerState<ChaiEmpireApp> {
   void initState() {
     super.initState();
     _lifecycleListener = AppLifecycleListener(
-      onPause: _saveOnBackground,
-      onDetach: _saveOnBackground,
+      onInactive: _onBackgrounded,
+      onPause: _onBackgrounded,
+      onDetach: _onBackgrounded,
+      onResume: _onResumed,
     );
   }
 
-  void _saveOnBackground() {
-    unawaited(ref.read(gameControllerProvider.notifier).saveNow());
+  void _onBackgrounded() {
+    ref.read(gameControllerProvider.notifier).handleAppBackgrounded();
+  }
+
+  void _onResumed() {
+    ref.read(gameControllerProvider.notifier).handleAppResumed();
   }
 
   @override

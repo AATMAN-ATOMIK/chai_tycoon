@@ -26,6 +26,10 @@ final class PendingOfflineEarningsNotifier
   @override
   OfflineEarningsResult? build() => ref.read(initialOfflineEarningsProvider);
 
+  void present(OfflineEarningsResult result) {
+    state = result;
+  }
+
   void dismiss() {
     state = null;
   }

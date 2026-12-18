@@ -57,6 +57,7 @@ class MainShellScreen extends ConsumerStatefulWidget {
 
 class _MainShellScreenState extends ConsumerState<MainShellScreen> {
   bool _checkedOfflineDialog = false;
+  bool _showingOfflineDialog = false;
 
   @override
   void didChangeDependencies() {
@@ -66,12 +67,25 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
 
     final pending = ref.read(pendingOfflineEarningsProvider);
     if (pending != null && pending.shouldShowDialog) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        ref.read(pendingOfflineEarningsProvider.notifier).dismiss();
-        unawaited(widget.onShowOfflineEarnings(context, pending));
-      });
+      _presentOfflineDialog(pending);
     }
+  }
+
+  void _presentOfflineDialog(OfflineEarningsResult result) {
+    if (_showingOfflineDialog) return;
+    _showingOfflineDialog = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) {
+        _showingOfflineDialog = false;
+        return;
+      }
+      ref.read(pendingOfflineEarningsProvider.notifier).dismiss();
+      try {
+        await widget.onShowOfflineEarnings(context, result);
+      } finally {
+        _showingOfflineDialog = false;
+      }
+    });
   }
 
   void _onSelectBranch(int index) {
@@ -83,6 +97,15 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<OfflineEarningsResult?>(pendingOfflineEarningsProvider, (
+      _,
+      next,
+    ) {
+      if (next != null && next.shouldShowDialog) {
+        _presentOfflineDialog(next);
+      }
+    });
+
     return MainShellScope(
       onOpenBoosts: widget.onOpenBoosts,
       onOpenSettings: widget.onOpenSettings,
