@@ -67,3 +67,25 @@ supabase functions deploy delete-account
 - `public.game_saves` enables RLS with `SELECT`, `INSERT`, and `UPDATE` restricted to `auth.uid() = user_id`.
 - Client `DELETE` is revoked; account deletion goes exclusively through `delete-account`.
 - `is_pro_claimed` is informational only: the client **never** grants `isPro` from cloud data and re-verifies with the store purchase service.
+
+## Leaderboard Setup & Privacy (Phase 2)
+
+### 1. Deploy `submit-score`
+
+```bash
+supabase db push
+supabase functions deploy submit-score
+```
+
+`submit-score` validates integer ranges, enforces per-user rate limits (`score_limits.min_submit_interval_seconds`, default 60 s), runs plausibility checks against elapsed server time, logs rejected attempts to `public.anomalies`, ensures scores never decrease within a season, and upserts with the service role key.
+
+### 2. Season Rollover (`pg_cron`)
+
+The Phase 2 migration seeds the permanent `all_time` board and the current weekly season (`YYYY-Www`). If `pg_cron` is enabled in your Supabase project, it schedules `public.rollover_season('weekly')` every Monday at 00:00 UTC (`0 0 * * 1`), keeping past seasons for history. To roll over monthly instead, update the cron schedule to `0 0 1 * *` calling `public.rollover_season('monthly')`.
+
+### 3. Privacy Considerations
+
+- **Public display names only**: Only `display_name` (default `Chai Seller #1234`, length- and profanity-filtered with uniqueness handling) and optional 2-letter `country` appear on leaderboards.
+- **No personal data in scores**: `leaderboard_scores` stores only `season_id`, `user_id`, `lifetime_score` (`floor(log10(max(lifetime_coins, 1)) * 1000)`), `franchise_count`, and server `updated_at`. Emails, device IDs, and save payloads are never returned by `get_leaderboard` or `get_my_rank`.
+- **No UUID leakage**: `get_leaderboard` returns `is_me boolean` instead of exposing other players' `user_id` values.
+- **Deletion path**: Calling `delete-account` deletes the `auth.users` row, which cascades to remove `profiles`, `leaderboard_scores`, `anomalies`, and `game_saves`.

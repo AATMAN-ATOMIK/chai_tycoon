@@ -19,6 +19,9 @@ abstract final class SupabaseConfig {
   /// Minimum interval between automatic periodic cloud pushes while playing.
   static const Duration periodicSyncInterval = Duration(minutes: 5);
 
+  /// Minimum interval between automatic leaderboard score submissions.
+  static const Duration leaderboardSubmitInterval = Duration(minutes: 3);
+
   /// Base and cap durations for exponential backoff after failed cloud syncs.
   static const Duration initialBackoff = Duration(seconds: 5);
   static const Duration maxBackoff = Duration(minutes: 5);

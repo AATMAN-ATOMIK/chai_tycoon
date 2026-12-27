@@ -9,6 +9,8 @@ import '../../../core/providers/clock_provider.dart';
 import '../../../core/providers/service_providers.dart';
 import '../../cloud_save/data/cloud_sync_service.dart';
 import '../../cloud_save/presentation/cloud_save_providers.dart';
+import '../../leaderboard/domain/leaderboard_models.dart';
+import '../../leaderboard/presentation/leaderboard_providers.dart';
 import '../../upgrades/domain/upgrade_definition.dart';
 import '../data/game_save_repository.dart';
 import '../domain/game_engine.dart';
@@ -33,6 +35,7 @@ final class GameController extends Notifier<GameState> {
   Timer? _tickTimer;
   Timer? _autosaveTimer;
   Timer? _cloudSyncTimer;
+  Timer? _leaderboardTimer;
   late Duration _lastTickElapsed;
   late DateTime _lastSavedWallAt;
   DateTime? _pausedWallAt;
@@ -102,6 +105,10 @@ final class GameController extends Notifier<GameState> {
         SupabaseConfig.periodicSyncInterval,
         (_) => unawaited(syncCloudNow(trigger: CloudSyncTrigger.periodic)),
       );
+      _leaderboardTimer = Timer.periodic(
+        SupabaseConfig.leaderboardSubmitInterval,
+        (_) => unawaited(submitScoreNow()),
+      );
     }
   }
 
@@ -112,6 +119,8 @@ final class GameController extends Notifier<GameState> {
     _autosaveTimer = null;
     _cloudSyncTimer?.cancel();
     _cloudSyncTimer = null;
+    _leaderboardTimer?.cancel();
+    _leaderboardTimer = null;
   }
 
   void _recomputeDerivedRates(GameState target) {
@@ -366,6 +375,7 @@ final class GameController extends Notifier<GameState> {
     unawaited(ref.read(analyticsServiceProvider).logEvent('franchise_reset'));
     unawaited(saveNow());
     unawaited(syncCloudNow(trigger: CloudSyncTrigger.franchise));
+    unawaited(submitScoreNow(isFranchiseEvent: true));
     return true;
   }
 
@@ -411,6 +421,16 @@ final class GameController extends Notifier<GameState> {
       state = next;
       await saveNow();
     }
+  }
+
+  /// Submits the player's current leaderboard score if eligible under throttling
+  /// and rate-limit rules. Never throws or blocks gameplay.
+  Future<ScoreSubmitResult> submitScoreNow({
+    bool isFranchiseEvent = false,
+  }) async {
+    return ref
+        .read(leaderboardSubmitCoordinatorProvider)
+        .submitIfEligible(state, isFranchiseEvent: isFranchiseEvent);
   }
 
   /// Pushes local progress to cloud if allowed by [trigger] and dirty state.

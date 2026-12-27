@@ -16,6 +16,9 @@ import '../core/utils/clock.dart';
 import '../features/cloud_save/data/cloud_save_repository.dart';
 import '../features/cloud_save/data/supabase_cloud_save_repository.dart';
 import '../features/cloud_save/presentation/cloud_save_providers.dart';
+import '../features/leaderboard/data/leaderboard_repository.dart';
+import '../features/leaderboard/data/supabase_leaderboard_repository.dart';
+import '../features/leaderboard/presentation/leaderboard_providers.dart';
 import '../features/game/data/game_save_repository.dart';
 import '../features/game/domain/game_engine.dart';
 import '../features/game/domain/game_state.dart';
@@ -37,6 +40,7 @@ Future<void> bootstrap() async {
   var supabaseReady = false;
   AuthService? authService;
   CloudSaveRepository? cloudSaveRepo;
+  LeaderboardRepository? leaderboardRepo;
 
   if (SupabaseConfig.isConfigured) {
     try {
@@ -47,6 +51,11 @@ Future<void> bootstrap() async {
       final client = Supabase.instance.client;
       authService = SupabaseAuthService(client);
       cloudSaveRepo = SupabaseCloudSaveRepository(client);
+      leaderboardRepo = SupabaseLeaderboardRepository(
+        client: client,
+        storage: storage,
+        clock: clock,
+      );
       supabaseReady = true;
 
       // Ensure an anonymous session if none exists; auth failure never blocks play.
@@ -61,6 +70,7 @@ Future<void> bootstrap() async {
       authService?.dispose();
       authService = null;
       cloudSaveRepo = null;
+      leaderboardRepo = null;
       supabaseReady = false;
     }
   }
@@ -102,6 +112,8 @@ Future<void> bootstrap() async {
     if (authService != null) authServiceProvider.overrideWithValue(authService),
     if (cloudSaveRepo != null)
       cloudSaveRepositoryProvider.overrideWithValue(cloudSaveRepo),
+    if (leaderboardRepo != null)
+      leaderboardRepositoryProvider.overrideWithValue(leaderboardRepo),
   ];
 
   runApp(ProviderScope(overrides: overrides, child: const ChaiEmpireApp()));
