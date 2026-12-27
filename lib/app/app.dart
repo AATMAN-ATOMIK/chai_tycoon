@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/providers/service_providers.dart';
+import '../core/services/auth/auth_repository.dart';
 import '../core/theme/app_theme.dart';
+import '../features/cloud_save/presentation/cloud_save_providers.dart';
 import '../features/game/presentation/game_controller.dart';
 import 'router.dart';
 
@@ -19,6 +21,7 @@ class ChaiEmpireApp extends ConsumerStatefulWidget {
 
 class _ChaiEmpireAppState extends ConsumerState<ChaiEmpireApp> {
   late final AppLifecycleListener _lifecycleListener;
+  String? _reconciledUserId;
 
   @override
   void initState() {
@@ -40,7 +43,11 @@ class _ChaiEmpireAppState extends ConsumerState<ChaiEmpireApp> {
     if (!ref.read(supabaseConfiguredProvider)) return;
     await controller.verifyProEntitlementOnLaunch();
     if (!mounted) return;
-    await controller.pullCloudSave();
+    final user = ref.read(authRepositoryProvider).currentUser;
+    if (user != null) {
+      _reconciledUserId = user.userId;
+      await controller.handlePostSignIn();
+    }
   }
 
   void _onInactive() {
@@ -67,6 +74,18 @@ class _ChaiEmpireAppState extends ConsumerState<ChaiEmpireApp> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<AuthUser?>>(authUserProvider, (prev, next) {
+      final user = next.value;
+      if (user == null) {
+        _reconciledUserId = null;
+        return;
+      }
+      if (_reconciledUserId == user.userId) return;
+      _reconciledUserId = user.userId;
+      if (!ref.read(supabaseConfiguredProvider)) return;
+      unawaited(ref.read(gameControllerProvider.notifier).handlePostSignIn());
+    });
+
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: AppConstants.appName,

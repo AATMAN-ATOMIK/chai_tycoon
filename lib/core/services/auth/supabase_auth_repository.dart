@@ -2,15 +2,15 @@ import 'dart:async';
 import 'dart:developer' as developer;
 import 'dart:io';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
 import '../../constants/supabase_config.dart';
-import 'auth_service.dart';
+import 'auth_repository.dart';
 
-/// Supabase-backed [AuthService] supporting anonymous sessions, OAuth identity
-/// linking (Google / Apple), and server-side account deletion.
-final class SupabaseAuthService implements AuthService {
-  SupabaseAuthService(this._client) {
+/// Supabase-backed [AuthRepository] supporting Google and Discord OAuth,
+/// manual identity linking, and server-side account deletion.
+final class SupabaseAuthRepository implements AuthRepository {
+  SupabaseAuthRepository(this._client) {
     _authSubscription = _client.auth.onAuthStateChange.listen((data) {
       if (!_controller.isClosed) {
         _controller.add(_mapUser(data.session?.user));
@@ -19,55 +19,82 @@ final class SupabaseAuthService implements AuthService {
   }
 
   final SupabaseClient _client;
-  final StreamController<AuthSessionInfo?> _controller =
-      StreamController<AuthSessionInfo?>.broadcast();
+  final StreamController<AuthUser?> _controller =
+      StreamController<AuthUser?>.broadcast();
   StreamSubscription<AuthState>? _authSubscription;
 
   @override
-  AuthSessionInfo? get currentSession => _mapUser(_client.auth.currentUser);
+  AuthUser? get currentUser => _mapUser(_client.auth.currentUser);
 
   @override
-  Stream<AuthSessionInfo?> get onSessionChanged => _controller.stream;
+  Stream<AuthUser?> get currentUserStream => _controller.stream;
 
   @override
-  Future<AuthSessionInfo?> ensureAnonymousSession() async {
-    final existing = currentSession;
-    if (existing != null) return existing;
+  Future<SignInResult> signInWithGoogle() =>
+      _signInWithOAuth(AuthIdentityProvider.google);
 
+  @override
+  Future<SignInResult> signInWithDiscord() =>
+      _signInWithOAuth(AuthIdentityProvider.discord);
+
+  Future<SignInResult> _signInWithOAuth(AuthIdentityProvider provider) async {
     try {
-      final response = await _client.auth.signInAnonymously().timeout(
-        SupabaseConfig.requestTimeout,
+      final launched = await _client.auth
+          .signInWithOAuth(
+            _toOAuthProvider(provider),
+            redirectTo: SupabaseConfig.oauthRedirectUrl,
+          )
+          .timeout(SupabaseConfig.requestTimeout);
+      if (!launched) {
+        return SignInResult(
+          status: SignInStatus.failed,
+          provider: provider,
+          message: 'Could not open sign-in flow.',
+        );
+      }
+      final user = currentUser;
+      return SignInResult(
+        status: user != null
+            ? SignInStatus.signedIn
+            : SignInStatus.pendingOAuth,
+        provider: provider,
+        user: user,
       );
-      return _mapUser(response.user ?? _client.auth.currentUser);
-    } on TimeoutException catch (e) {
-      developer.log(
-        'Anonymous sign-in timed out; continuing offline.',
-        name: 'SupabaseAuthService',
-        error: e,
+    } on TimeoutException {
+      return SignInResult(
+        status: SignInStatus.offline,
+        provider: provider,
+        message: 'Connection timed out while signing in.',
       );
-      return null;
+    } on SocketException {
+      return SignInResult(
+        status: SignInStatus.offline,
+        provider: provider,
+        message: 'No internet connection.',
+      );
     } on AuthException catch (e) {
       developer.log(
-        'Anonymous sign-in failed (${e.statusCode}): ${e.message}',
-        name: 'SupabaseAuthService',
+        'OAuth sign-in failed (${e.statusCode}): ${e.message}',
+        name: 'SupabaseAuthRepository',
         error: e,
       );
-      return null;
-    } on SocketException catch (e) {
-      developer.log(
-        'Anonymous sign-in offline; continuing locally.',
-        name: 'SupabaseAuthService',
-        error: e,
+      return SignInResult(
+        status: SignInStatus.failed,
+        provider: provider,
+        message: e.message,
       );
-      return null;
     } catch (e, st) {
       developer.log(
-        'Unexpected error during anonymous sign-in.',
-        name: 'SupabaseAuthService',
+        'Unexpected error signing in with ${provider.name}.',
+        name: 'SupabaseAuthRepository',
         error: e,
         stackTrace: st,
       );
-      return null;
+      return SignInResult(
+        status: SignInStatus.failed,
+        provider: provider,
+        message: 'Unable to sign in right now.',
+      );
     }
   }
 
@@ -128,7 +155,7 @@ final class SupabaseAuthService implements AuthService {
     } catch (e, st) {
       developer.log(
         'Failed to link identity ${provider.name}.',
-        name: 'SupabaseAuthService',
+        name: 'SupabaseAuthRepository',
         error: e,
         stackTrace: st,
       );
@@ -141,26 +168,9 @@ final class SupabaseAuthService implements AuthService {
   }
 
   @override
-  Future<AuthSessionInfo?> signInWithProvider(
-    AuthIdentityProvider provider,
-  ) async {
-    try {
-      await _client.auth
-          .signInWithOAuth(
-            _toOAuthProvider(provider),
-            redirectTo: SupabaseConfig.oauthRedirectUrl,
-          )
-          .timeout(SupabaseConfig.requestTimeout);
-      return currentSession;
-    } catch (e, st) {
-      developer.log(
-        'Failed to sign in with ${provider.name}.',
-        name: 'SupabaseAuthService',
-        error: e,
-        stackTrace: st,
-      );
-      return null;
-    }
+  Future<AuthUser?> switchAccount(AuthIdentityProvider provider) async {
+    final result = await _signInWithOAuth(provider);
+    return result.user ?? currentUser;
   }
 
   @override
@@ -187,7 +197,7 @@ final class SupabaseAuthService implements AuthService {
     } on FunctionException catch (e) {
       developer.log(
         'delete-account function failed (${e.status})',
-        name: 'SupabaseAuthService',
+        name: 'SupabaseAuthRepository',
         error: e,
       );
       return DeleteAccountResult(
@@ -207,7 +217,7 @@ final class SupabaseAuthService implements AuthService {
     } catch (e, st) {
       developer.log(
         'Unexpected error deleting account.',
-        name: 'SupabaseAuthService',
+        name: 'SupabaseAuthRepository',
         error: e,
         stackTrace: st,
       );
@@ -225,7 +235,7 @@ final class SupabaseAuthService implements AuthService {
     } catch (e, st) {
       developer.log(
         'Sign-out error ignored.',
-        name: 'SupabaseAuthService',
+        name: 'SupabaseAuthRepository',
         error: e,
         stackTrace: st,
       );
@@ -241,7 +251,7 @@ final class SupabaseAuthService implements AuthService {
   static OAuthProvider _toOAuthProvider(AuthIdentityProvider provider) {
     return switch (provider) {
       AuthIdentityProvider.google => OAuthProvider.google,
-      AuthIdentityProvider.apple => OAuthProvider.apple,
+      AuthIdentityProvider.discord => OAuthProvider.discord,
     };
   }
 
@@ -258,8 +268,9 @@ final class SupabaseAuthService implements AuthService {
         msg.contains('identity is already');
   }
 
-  static AuthSessionInfo? _mapUser(User? user) {
-    if (user == null) return null;
+  static AuthUser? _mapUser(User? user) {
+    // Reject anonymous users at the client repository boundary too.
+    if (user == null || user.isAnonymous) return null;
     final linked = <AuthIdentityProvider>{};
     final identities = user.identities;
     if (identities != null) {
@@ -267,14 +278,13 @@ final class SupabaseAuthService implements AuthService {
         switch (identity.provider.toLowerCase()) {
           case 'google':
             linked.add(AuthIdentityProvider.google);
-          case 'apple':
-            linked.add(AuthIdentityProvider.apple);
+          case 'discord':
+            linked.add(AuthIdentityProvider.discord);
         }
       }
     }
-    return AuthSessionInfo(
+    return AuthUser(
       userId: user.id,
-      isAnonymous: user.isAnonymous,
       linkedProviders: linked,
       email: user.email,
     );

@@ -423,11 +423,40 @@ final class GameController extends Notifier<GameState> {
     }
   }
 
+  /// First sign-in reconciliation:
+  /// - If no cloud save exists, uploads the local save.
+  /// - If a cloud save exists, runs conflict resolution (higher progress wins
+  ///   automatically; close or diverging saves present the choice dialog).
+  Future<CloudSyncOutcome> handlePostSignIn() async {
+    final service = ref.read(cloudSyncServiceProvider);
+    final outcome = await service.pullAndReconcile(
+      local: state,
+      uploadIfMissing: true,
+    );
+    await _handleCloudOutcome(service, outcome);
+    return outcome;
+  }
+
+  /// Signs out, stops cloud sync, and clears cloud metadata while keeping the
+  /// local save intact.
+  Future<void> handleSignOut() async {
+    await ref.read(authRepositoryProvider).signOut();
+    ref.read(pendingSaveConflictProvider.notifier).clear();
+    final service = ref.read(cloudSyncServiceProvider);
+    await service.resetMetadata();
+    if (!ref.mounted) return;
+    ref.read(cloudSyncStatusProvider.notifier).update(service);
+    ref.read(signInPromptDismissedProvider.notifier).reset();
+  }
+
   /// Submits the player's current leaderboard score if eligible under throttling
   /// and rate-limit rules. Never throws or blocks gameplay.
   Future<ScoreSubmitResult> submitScoreNow({
     bool isFranchiseEvent = false,
   }) async {
+    if (ref.read(authRepositoryProvider).currentUser == null) {
+      return const ScoreSubmitResult(status: ScoreSubmitStatus.unauthorized);
+    }
     return ref
         .read(leaderboardSubmitCoordinatorProvider)
         .submitIfEligible(state, isFranchiseEvent: isFranchiseEvent);
@@ -438,6 +467,9 @@ final class GameController extends Notifier<GameState> {
     CloudSyncTrigger trigger = CloudSyncTrigger.manual,
     bool force = false,
   }) async {
+    if (ref.read(authRepositoryProvider).currentUser == null) {
+      return const CloudSyncOutcome(type: CloudSyncOutcomeType.skipped);
+    }
     final service = ref.read(cloudSyncServiceProvider);
     final outcome = await service.pushIfNeeded(
       state: state,
@@ -451,11 +483,13 @@ final class GameController extends Notifier<GameState> {
   /// Pulls the current user's cloud save and reconciles with local progress.
   Future<CloudSyncOutcome> pullCloudSave({
     bool forceReplaceLocal = false,
+    bool uploadIfMissing = false,
   }) async {
     final service = ref.read(cloudSyncServiceProvider);
     final outcome = await service.pullAndReconcile(
       local: state,
       forceReplaceLocal: forceReplaceLocal,
+      uploadIfMissing: uploadIfMissing,
     );
     await _handleCloudOutcome(service, outcome);
     return outcome;

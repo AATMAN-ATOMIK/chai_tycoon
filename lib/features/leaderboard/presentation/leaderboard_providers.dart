@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/supabase_config.dart';
 import '../../../core/providers/clock_provider.dart';
 import '../../../core/providers/service_providers.dart';
+import '../../../core/services/auth/auth_repository.dart';
 import '../../../core/utils/clock.dart';
+import '../../cloud_save/presentation/cloud_save_providers.dart';
 import '../../game/domain/game_state.dart';
 import '../../game/domain/score_calculator.dart';
 import '../data/fake_leaderboard_repository.dart';
@@ -35,7 +37,8 @@ final class SelectedSeasonIdNotifier extends Notifier<String> {
 /// Available leaderboard seasons (always includes `all_time`).
 final leaderboardSeasonsProvider = FutureProvider<List<SeasonInfo>>((ref) {
   final configured = ref.watch(supabaseConfiguredProvider);
-  if (!configured) {
+  final user = ref.watch(authUserProvider).value;
+  if (!configured || user == null) {
     return <SeasonInfo>[
       SeasonInfo(
         id: SeasonInfo.allTimeId,
@@ -63,12 +66,20 @@ final class LeaderboardEntriesNotifier
   Future<LeaderboardFetchResult> build() async {
     final seasonId = ref.watch(selectedSeasonIdProvider);
     final configured = ref.watch(supabaseConfiguredProvider);
+    final user = ref.watch(authUserProvider).value;
     if (!configured) {
       return LeaderboardFetchResult(
         entries: const <LeaderboardEntry>[],
         seasonId: seasonId,
         isOffline: true,
         errorMessage: 'Cloud leaderboard not configured.',
+      );
+    }
+    if (user == null) {
+      return LeaderboardFetchResult(
+        entries: const <LeaderboardEntry>[],
+        seasonId: seasonId,
+        errorMessage: 'Sign in to join the leaderboard.',
       );
     }
     return ref
@@ -78,13 +89,17 @@ final class LeaderboardEntriesNotifier
 
   Future<void> refresh() async {
     final seasonId = ref.read(selectedSeasonIdProvider);
-    if (!ref.read(supabaseConfiguredProvider)) {
+    final configured = ref.read(supabaseConfiguredProvider);
+    final user = ref.read(authRepositoryProvider).currentUser;
+    if (!configured || user == null) {
       state = AsyncData(
         LeaderboardFetchResult(
           entries: const <LeaderboardEntry>[],
           seasonId: seasonId,
-          isOffline: true,
-          errorMessage: 'Cloud leaderboard not configured.',
+          isOffline: !configured,
+          errorMessage: configured
+              ? 'Sign in to join the leaderboard.'
+              : 'Cloud leaderboard not configured.',
         ),
       );
       return;
@@ -100,7 +115,8 @@ final class LeaderboardEntriesNotifier
 /// Authenticated player's rank in the currently selected season.
 final myRankProvider = FutureProvider<MyRankInfo?>((ref) async {
   final seasonId = ref.watch(selectedSeasonIdProvider);
-  if (!ref.watch(supabaseConfiguredProvider)) return null;
+  final user = ref.watch(authUserProvider).value;
+  if (!ref.watch(supabaseConfiguredProvider) || user == null) return null;
   return ref
       .watch(leaderboardRepositoryProvider)
       .fetchMyRank(seasonId: seasonId);
@@ -109,15 +125,19 @@ final myRankProvider = FutureProvider<MyRankInfo?>((ref) async {
 /// Throttles leaderboard score submissions (at most every 3 minutes normally,
 /// immediately allowed after franchise unless inside rate-limit/backoff window)
 /// and tracks exponential backoff on offline/server errors.
+///
+/// Requires a signed-in non-anonymous user.
 final class LeaderboardSubmitCoordinator {
   LeaderboardSubmitCoordinator({
     required this._repository,
     required this._clock,
+    this._auth,
     this.isConfigured = true,
   });
 
   final LeaderboardRepository _repository;
   final Clock _clock;
+  final AuthRepository? _auth;
   final bool isConfigured;
 
   DateTime? _lastAttemptAt;
@@ -135,6 +155,9 @@ final class LeaderboardSubmitCoordinator {
   }) async {
     if (!isConfigured) {
       return const ScoreSubmitResult(status: ScoreSubmitStatus.skipped);
+    }
+    if (_auth != null && _auth.currentUser == null) {
+      return const ScoreSubmitResult(status: ScoreSubmitStatus.unauthorized);
     }
     if (_inFlight) {
       return const ScoreSubmitResult(status: ScoreSubmitStatus.skipped);
@@ -213,6 +236,7 @@ final leaderboardSubmitCoordinatorProvider =
       return LeaderboardSubmitCoordinator(
         repository: ref.watch(leaderboardRepositoryProvider),
         clock: ref.watch(clockProvider),
+        auth: ref.watch(authRepositoryProvider),
         isConfigured: ref.watch(supabaseConfiguredProvider),
       );
     });

@@ -64,6 +64,27 @@ const DEFAULT_LIMITS: ScoreLimits = {
   max_franchise_increase_per_hour: 60,
 };
 
+// Defense-in-depth check rejecting anonymous JWTs even if dashboard toggle drifts.
+export function isAnonymousJwtPayload(jwt: string): boolean {
+  const parts = jwt.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const padded = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = atob(padded.padEnd(Math.ceil(padded.length / 4) * 4, "="));
+    const payload = JSON.parse(json) as Record<string, unknown>;
+    return payload.is_anonymous === true;
+  } catch {
+    return false;
+  }
+}
+
+export function isAnonymousUser(
+  user: { is_anonymous?: boolean } | null | undefined,
+  jwt: string,
+): boolean {
+  return user?.is_anonymous === true || isAnonymousJwtPayload(jwt);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -99,6 +120,9 @@ Deno.serve(async (req: Request) => {
   );
   if (userError || !userData.user) {
     return jsonResponse({ error: "Unauthorized" }, 401);
+  }
+  if (isAnonymousUser(userData.user, jwt)) {
+    return jsonResponse({ error: "Anonymous accounts are not allowed" }, 403);
   }
   const userId = userData.user.id;
 

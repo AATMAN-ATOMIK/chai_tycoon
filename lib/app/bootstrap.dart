@@ -9,8 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/constants/supabase_config.dart';
 import '../core/providers/service_providers.dart';
-import '../core/services/auth/auth_service.dart';
-import '../core/services/auth/supabase_auth_service.dart';
+import '../core/services/auth/auth_repository.dart';
+import '../core/services/auth/supabase_auth_repository.dart';
 import '../core/services/storage/prefs_storage_service.dart';
 import '../core/utils/clock.dart';
 import '../features/cloud_save/data/cloud_save_repository.dart';
@@ -38,7 +38,7 @@ Future<void> bootstrap() async {
   final now = clock.now();
 
   var supabaseReady = false;
-  AuthService? authService;
+  AuthRepository? authRepo;
   CloudSaveRepository? cloudSaveRepo;
   LeaderboardRepository? leaderboardRepo;
 
@@ -49,7 +49,7 @@ Future<void> bootstrap() async {
         publishableKey: SupabaseConfig.anonKey,
       ).timeout(SupabaseConfig.requestTimeout);
       final client = Supabase.instance.client;
-      authService = SupabaseAuthService(client);
+      authRepo = SupabaseAuthRepository(client);
       cloudSaveRepo = SupabaseCloudSaveRepository(client);
       leaderboardRepo = SupabaseLeaderboardRepository(
         client: client,
@@ -57,9 +57,8 @@ Future<void> bootstrap() async {
         clock: clock,
       );
       supabaseReady = true;
-
-      // Ensure an anonymous session if none exists; auth failure never blocks play.
-      await authService.ensureAnonymousSession();
+      // No anonymous sign-in: players start signed out and play locally until
+      // they explicitly sign in with Google or Discord.
     } catch (error, stackTrace) {
       developer.log(
         'Supabase initialization failed; continuing in offline mode.',
@@ -67,8 +66,8 @@ Future<void> bootstrap() async {
         error: error,
         stackTrace: stackTrace,
       );
-      authService?.dispose();
-      authService = null;
+      authRepo?.dispose();
+      authRepo = null;
       cloudSaveRepo = null;
       leaderboardRepo = null;
       supabaseReady = false;
@@ -109,7 +108,7 @@ Future<void> bootstrap() async {
           : null,
     ),
     supabaseConfiguredProvider.overrideWithValue(supabaseReady),
-    if (authService != null) authServiceProvider.overrideWithValue(authService),
+    if (authRepo != null) authRepositoryProvider.overrideWithValue(authRepo),
     if (cloudSaveRepo != null)
       cloudSaveRepositoryProvider.overrideWithValue(cloudSaveRepo),
     if (leaderboardRepo != null)

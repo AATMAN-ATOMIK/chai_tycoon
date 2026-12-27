@@ -1,8 +1,8 @@
 import 'package:chai_tycoon/core/constants/supabase_config.dart';
 import 'package:chai_tycoon/core/providers/clock_provider.dart';
 import 'package:chai_tycoon/core/providers/service_providers.dart';
-import 'package:chai_tycoon/core/services/auth/auth_service.dart';
-import 'package:chai_tycoon/core/services/auth/fake_auth_service.dart';
+import 'package:chai_tycoon/core/services/auth/auth_repository.dart';
+import 'package:chai_tycoon/core/services/auth/fake_auth_repository.dart';
 import 'package:chai_tycoon/core/services/purchases/fake_purchase_service.dart';
 import 'package:chai_tycoon/core/services/storage/memory_storage_service.dart';
 import 'package:chai_tycoon/core/utils/clock.dart';
@@ -19,7 +19,7 @@ void main() {
   group('CloudSyncService', () {
     late FakeClock clock;
     late MemoryStorageService storage;
-    late FakeAuthService auth;
+    late FakeAuthRepository auth;
     late FakeCloudSaveRepository repo;
     late FakePurchaseService purchases;
     late CloudSyncService service;
@@ -27,10 +27,10 @@ void main() {
     setUp(() async {
       clock = FakeClock(DateTime.utc(2026, 1, 1, 12, 0));
       storage = MemoryStorageService();
-      auth = FakeAuthService(
-        initialSession: const AuthSessionInfo(
+      auth = FakeAuthRepository(
+        initialUser: const AuthUser(
           userId: 'user-1',
-          isAnonymous: true,
+          linkedProviders: {AuthIdentityProvider.google},
         ),
       );
       repo = FakeCloudSaveRepository();
@@ -266,7 +266,7 @@ void main() {
           clockProvider.overrideWithValue(clock),
           storageServiceProvider.overrideWithValue(storage),
           supabaseConfiguredProvider.overrideWithValue(true),
-          authServiceProvider.overrideWithValue(auth),
+          authRepositoryProvider.overrideWithValue(auth),
           cloudSaveRepositoryProvider.overrideWithValue(repo),
           purchaseServiceProvider.overrideWithValue(purchases),
           initialGameStateProvider.overrideWithValue(

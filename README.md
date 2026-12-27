@@ -23,9 +23,9 @@ The codebase follows a strict **feature-first** layered structure under `lib/`:
 4. **Transient State Isolation**: Tap combo (`0..10`) lives in `comboProvider` outside `GameState` so rapid taps and decay never emit full `GameState` snapshots. UI reads slices via `select`-based providers (`coinsProvider`, `cpsProvider`, `boostRemainingProvider`, `canAffordProvider`).
 5. **Injectable Time & Persistence**: All timestamps (`lastSavedAt`, `boostExpiresAt`) come from `clockProvider`. The 10 Hz tick loop updates state in memory; persistence runs every 10 seconds and on app `pause`/`detach`.
 
-## Supabase Backend Setup (Phase 1)
+## Supabase Backend Setup (Phase 1b — Google + Discord OAuth)
 
-The game remains fully playable offline and without an account. Supabase is used strictly as optional cloud backup/sync.
+The game remains fully playable offline and without an account. Cloud backup/sync and leaderboards require a signed-in non-anonymous **Google** or **Discord** account.
 
 ### 1. Environment variables (`--dart-define`)
 
@@ -42,10 +42,27 @@ Running without these defines starts the app in offline/local-only mode.
 
 ### 2. Dashboard configuration
 
-1. **Anonymous sign-ins**: In the Supabase Dashboard, go to **Authentication → Providers / Sign In** and enable **Allow anonymous sign-ins**.
-2. **Account linking (Google & Apple)**: Enable **Google** and **Apple** providers and configure your mobile OAuth redirect URI (`io.chaiempire.app://login-callback`).
+1. **Disable Anonymous Sign-ins**: In **Authentication → Sign In / Providers**, keep **Allow anonymous sign-ins** **OFF** (`"enable_anonymous_sign_ins": false` in `supabase/supabase/config.jsonc`).
+2. **Enable Manual Linking**: Enable **Manual Linking** (`"enable_manual_linking": true`) so signed-in users can link Google ↔ Discord from Settings.
+3. **Allow-list Mobile Redirect URL**: Under **Authentication → URL Configuration → Redirect URLs**, add:
+   - `io.chaiempire.app://login-callback`
+4. **Configure Google provider**:
+   - Create OAuth client IDs in Google Cloud Console (Web client ID for Supabase, plus Android SHA-1 and iOS Bundle ID clients).
+   - Enable **Google** in Supabase Auth and paste the Web **Client ID** and **Client Secret**.
+   - Add Supabase's callback URL (`https://YOUR_PROJECT.supabase.co/auth/v1/callback`) as an authorized redirect URI in Google Cloud.
+5. **Configure Discord provider**:
+   - Create an application in the [Discord Developer Portal](https://discord.com/developers/applications).
+   - Under **OAuth2 → Redirects**, add `https://YOUR_PROJECT.supabase.co/auth/v1/callback`.
+   - Enable **Discord** in Supabase Auth and paste the **Client ID** and **Client Secret**.
+6. **iOS App Store note (Sign in with Apple)**: Apple App Store Review Guideline 4.8 requires offering **Sign in with Apple** whenever an app provides third-party social login (Google/Discord) on iOS. Add Sign in with Apple before submitting an iOS release.
 
-### 3. Apply database migrations
+### 3. Mobile deep-link configuration
+
+The redirect scheme `io.chaiempire.app://login-callback` is configured in:
+- Android: `android/app/src/main/AndroidManifest.xml` (`intent-filter` on `MainActivity`).
+- iOS: `ios/Runner/Info.plist` (`CFBundleURLTypes` → `io.chaiempire.app`).
+
+### 4. Apply database migrations
 
 Run the Supabase CLI commands below from the repository's outer `supabase/` directory. The CLI reads migrations from `supabase/supabase/migrations/` and Edge Functions from `supabase/supabase/functions/` relative to the repository root.
 
@@ -55,19 +72,25 @@ supabase link --project-ref YOUR_PROJECT_REF
 supabase db push
 ```
 
-### 4. Deploy Edge Functions
+### 5. Deploy Edge Functions
 
 ```bash
 supabase functions deploy delete-account
 ```
 
-`delete-account` uses `SUPABASE_SERVICE_ROLE_KEY` server-side only (automatically injected by Supabase Edge Functions) to delete the authenticated caller's `auth.users` row, cascading removal of `public.game_saves`.
+`delete-account` uses `SUPABASE_SERVICE_ROLE_KEY` server-side only (automatically injected by Supabase Edge Functions) to delete the authenticated caller's `auth.users` row, cascading removal of `public.game_saves`, `public.profiles`, `public.leaderboard_scores`, and `public.anomalies`.
 
-### 5. Cloud Save Security Notes
+### 6. Auth & RLS Checklist
 
-- `public.game_saves` enables RLS with `SELECT`, `INSERT`, and `UPDATE` restricted to `auth.uid() = user_id`.
-- Client `DELETE` is revoked; account deletion goes exclusively through `delete-account`.
-- `is_pro_claimed` is informational only: the client **never** grants `isPro` from cloud data and re-verifies with the store purchase service.
+- [x] `enable_anonymous_sign_ins` is `false`; no client code calls `signInAnonymously()`.
+- [x] `public.is_authenticated_non_anonymous()` rejects JWTs where `is_anonymous = true`.
+- [x] `public.game_saves`: RLS restricts `SELECT`, `INSERT`, and `UPDATE` to non-anonymous `auth.uid() = user_id`; client `DELETE` is revoked.
+- [x] `public.profiles`, `public.seasons`, `public.leaderboard_scores`: RLS restricts `SELECT` to non-anonymous authenticated users; all client writes are revoked.
+- [x] `public.score_limits`, `public.anomalies`: RLS enabled; revoked from `anon` and `authenticated` (service role only).
+- [x] `get_leaderboard`, `get_my_rank`, and `set_display_name` RPCs reject anonymous callers.
+- [x] `submit-score` Edge Function rejects JWTs with `is_anonymous = true` (`403 Forbidden`).
+- [x] `on_auth_user_created_profile` trigger creates default `Chai Seller #xxxx` profiles for non-anonymous users.
+- [x] `is_pro_claimed` is informational only: the client **never** grants `isPro` from cloud data and re-verifies with the store purchase service.
 
 ## Leaderboard Setup & Privacy (Phase 2)
 

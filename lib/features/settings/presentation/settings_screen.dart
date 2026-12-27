@@ -2,11 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers/service_providers.dart';
-import '../../../core/services/auth/auth_service.dart';
+import '../../../core/services/auth/auth_repository.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../cloud_save/data/cloud_sync_service.dart';
 import '../../cloud_save/presentation/cloud_save_providers.dart';
 import '../../game/presentation/game_controller.dart';
+import '../../leaderboard/presentation/leaderboard_sign_in_prompt.dart';
 
 /// Opens the Settings overlay via [showDialog].
 Future<void> showSettingsDialog(BuildContext context) {
@@ -33,7 +34,7 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
       _busy = true;
       _feedback = null;
     });
-    final auth = ref.read(authServiceProvider);
+    final auth = ref.read(authRepositoryProvider);
     final result = await auth.linkIdentity(provider);
     if (!mounted) return;
     setState(() => _busy = false);
@@ -52,8 +53,8 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
         final switchAccount = await _confirmSwitchToExistingAccount(provider);
         if (switchAccount == true && mounted) {
           setState(() => _busy = true);
-          final session = await auth.signInWithProvider(provider);
-          if (session != null && mounted) {
+          final user = await auth.switchAccount(provider);
+          if (user != null && mounted) {
             await ref
                 .read(gameControllerProvider.notifier)
                 .pullCloudSave(forceReplaceLocal: true);
@@ -61,7 +62,7 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
           if (mounted) {
             setState(() {
               _busy = false;
-              _feedback = session != null
+              _feedback = user != null
                   ? 'Switched to existing ${_providerLabel(provider)} account.'
                   : 'Could not switch accounts right now.';
             });
@@ -103,6 +104,21 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
     );
   }
 
+  Future<void> _signOut() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _feedback = null;
+    });
+    await ref.read(gameControllerProvider.notifier).handleSignOut();
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _feedback = 'Signed out. Local progress is saved on this device.';
+      });
+    }
+  }
+
   Future<void> _deleteAccount() async {
     if (_busy) return;
     final confirmed = await showDialog<bool>(
@@ -112,7 +128,7 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
           title: const Text('Delete Account?'),
           content: const Text(
             'This permanently deletes your cloud account and synced save data. '
-            'This action cannot be undone.',
+            'Your local save on this device remains playable offline.',
           ),
           actions: [
             TextButton(
@@ -135,7 +151,7 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
       _feedback = null;
     });
 
-    final auth = ref.read(authServiceProvider);
+    final auth = ref.read(authRepositoryProvider);
     final result = await auth.deleteAccount();
     if (!mounted) return;
 
@@ -145,12 +161,9 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
         ref
             .read(cloudSyncStatusProvider.notifier)
             .update(ref.read(cloudSyncServiceProvider));
-      }
-      await auth.ensureAnonymousSession();
-      if (mounted) {
         setState(() {
           _busy = false;
-          _feedback = 'Account deleted.';
+          _feedback = 'Account deleted. Local progress remains on this device.';
         });
       }
     } else {
@@ -164,13 +177,14 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
   String _providerLabel(AuthIdentityProvider provider) {
     return switch (provider) {
       AuthIdentityProvider.google => 'Google',
-      AuthIdentityProvider.apple => 'Apple',
+      AuthIdentityProvider.discord => 'Discord',
     };
   }
 
   String _syncLabel(CloudSyncStatusSnapshot status) {
     return switch (status.state) {
       CloudSyncState.notConfigured => 'Local only (cloud not configured)',
+      CloudSyncState.signedOut => 'Local only · sign in to back up',
       CloudSyncState.idle => 'Cloud sync ready',
       CloudSyncState.syncing => 'Syncing...',
       CloudSyncState.synced => 'Cloud save up to date',
@@ -183,8 +197,7 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
   @override
   Widget build(BuildContext context) {
     final configured = ref.watch(supabaseConfiguredProvider);
-    final sessionAsync = ref.watch(authSessionProvider);
-    final session = sessionAsync.value;
+    final user = ref.watch(authUserProvider).value;
     final syncStatus = ref.watch(cloudSyncStatusProvider);
 
     return AlertDialog(
@@ -208,45 +221,61 @@ class _SettingsDialogState extends ConsumerState<_SettingsDialog> {
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: AppColors.chaiBrown),
             ),
-            if (configured) ...[
+            if (configured && user == null) ...[
+              const SizedBox(height: 8),
+              SignInPromptBanner(
+                onSignedIn: () {
+                  if (mounted) {
+                    setState(() => _feedback = 'Signed in.');
+                  }
+                },
+              ),
+            ],
+            if (configured && user != null) ...[
               const SizedBox(height: 6),
               Text(
-                session == null
-                    ? 'Not signed in (playing offline)'
-                    : session.isAnonymous
-                    ? 'Guest account (link to back up across reinstalls)'
-                    : 'Linked account'
-                          '${session.email != null ? ' (${session.email})' : ''}',
+                'Signed in'
+                '${user.email != null ? ' (${user.email})' : ''}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  if (!(session?.isLinked(AuthIdentityProvider.google) ??
-                      false))
+                  if (!user.isLinked(AuthIdentityProvider.google))
                     TextButton(
                       onPressed: _busy
                           ? null
                           : () => _linkProvider(AuthIdentityProvider.google),
                       child: const Text('Link Google'),
                     ),
-                  if (!(session?.isLinked(AuthIdentityProvider.apple) ?? false))
+                  if (!user.isLinked(AuthIdentityProvider.discord))
                     TextButton(
                       onPressed: _busy
                           ? null
-                          : () => _linkProvider(AuthIdentityProvider.apple),
-                      child: const Text('Link Apple'),
+                          : () => _linkProvider(AuthIdentityProvider.discord),
+                      child: const Text('Link Discord'),
                     ),
                 ],
               ),
-              if (session != null)
-                TextButton(
-                  onPressed: _busy ? null : _deleteAccount,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
-                  child: const Text('Delete Account'),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  TextButton(
+                    onPressed: _busy ? null : _signOut,
+                    child: const Text('Sign Out'),
+                  ),
+                  TextButton(
+                    onPressed: _busy ? null : _deleteAccount,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                    ),
+                    child: const Text('Delete Account'),
+                  ),
+                ],
+              ),
             ],
             if (_feedback != null) ...[
               const SizedBox(height: 6),

@@ -5,7 +5,7 @@ import 'package:chai_tycoon/features/cloud_save/data/cloud_save_repository.dart'
 
 import '../../../core/constants/storage_keys.dart';
 import '../../../core/constants/supabase_config.dart';
-import '../../../core/services/auth/auth_service.dart';
+import '../../../core/services/auth/auth_repository.dart';
 import '../../../core/services/purchases/purchase_service.dart';
 import '../../../core/services/storage/storage_service.dart';
 import '../../../core/utils/clock.dart';
@@ -22,6 +22,7 @@ enum CloudSyncTrigger { paused, franchise, proPurchase, periodic, manual, pull }
 /// High-level sync status suitable for non-blocking settings display.
 enum CloudSyncState {
   idle,
+  signedOut,
   syncing,
   synced,
   offline,
@@ -170,7 +171,7 @@ final class CloudSyncService {
   });
 
   final StorageService _storage;
-  final AuthService _auth;
+  final AuthRepository _auth;
   final CloudSaveRepository _repository;
   final PurchaseService _purchases;
   final Clock _clock;
@@ -184,8 +185,12 @@ final class CloudSyncService {
   String? _lastError;
 
   CloudSyncMetadata get metadata => _meta;
-  CloudSyncState get status =>
-      isConfigured ? _status : CloudSyncState.notConfigured;
+  CloudSyncState get status {
+    if (!isConfigured) return CloudSyncState.notConfigured;
+    if (_auth.currentUser == null) return CloudSyncState.signedOut;
+    return _status;
+  }
+
   String? get lastError => _lastError;
 
   /// Pure deterministic fingerprint of gameplay state, excluding `lastSavedAtMs`
@@ -272,18 +277,24 @@ final class CloudSyncService {
     }
   }
 
-  /// Pulls the cloud save for the current session (e.g. on launch or after
-  /// switching to an already-linked account) and resolves any conflict with [local].
+  /// Pulls the cloud save for the current signed-in user (e.g. on launch,
+  /// first sign-in, or switching to an already-linked account) and reconciles
+  /// with [local].
+  ///
+  /// When [uploadIfMissing] is true and no cloud save exists yet, automatically
+  /// uploads [local] to back up the player's existing progress.
   Future<CloudSyncOutcome> pullAndReconcile({
     required GameState local,
     bool forceReplaceLocal = false,
+    bool uploadIfMissing = false,
   }) async {
     if (!isConfigured) {
       return const CloudSyncOutcome(type: CloudSyncOutcomeType.skipped);
     }
     await loadMetadata();
-    final session = _auth.currentSession;
-    if (session == null) {
+    final user = _auth.currentUser;
+    if (user == null) {
+      _status = CloudSyncState.signedOut;
       return const CloudSyncOutcome(type: CloudSyncOutcomeType.skipped);
     }
 
@@ -294,7 +305,7 @@ final class CloudSyncService {
     _status = CloudSyncState.syncing;
 
     try {
-      final fetch = await _repository.fetchSave(userId: session.userId);
+      final fetch = await _repository.fetchSave(userId: user.userId);
       if (!fetch.success) {
         await _recordFailure(
           offline: fetch.isOffline,
@@ -312,9 +323,34 @@ final class CloudSyncService {
       final remote = fetch.record;
       if (remote == null) {
         // No cloud save exists yet; clear stale revision if switching users.
-        if (_meta.userId != session.userId) {
+        if (_meta.userId != user.userId) {
           await _saveMetadata(
-            CloudSyncMetadata(userId: session.userId, hasPendingUpload: true),
+            CloudSyncMetadata(userId: user.userId, hasPendingUpload: true),
+          );
+        }
+        if (uploadIfMissing) {
+          final push = await _repository.pushSave(
+            record: _toRecord(userId: user.userId, state: local),
+            expectedRevision: null,
+          );
+          if (push.status == CloudPushStatus.success) {
+            await _markSynced(
+              userId: user.userId,
+              revision: push.record?.revision ?? 0,
+              state: local,
+            );
+            return const CloudSyncOutcome(type: CloudSyncOutcomeType.pushed);
+          }
+          await _recordFailure(
+            offline: push.status == CloudPushStatus.offline,
+            message: push.errorMessage,
+            markDirty: true,
+          );
+          return CloudSyncOutcome(
+            type: push.status == CloudPushStatus.offline
+                ? CloudSyncOutcomeType.offline
+                : CloudSyncOutcomeType.error,
+            message: push.errorMessage,
           );
         }
         _status = CloudSyncState.idle;
@@ -332,7 +368,7 @@ final class CloudSyncService {
 
       if (forceReplaceLocal) {
         await _markSynced(
-          userId: session.userId,
+          userId: user.userId,
           revision: remote.revision,
           state: remoteState,
         );
@@ -347,7 +383,7 @@ final class CloudSyncService {
         remote: remoteState,
       );
       return await _applyConflictDecision(
-        userId: session.userId,
+        userId: user.userId,
         local: local,
         remoteRecord: remote,
         remoteState: remoteState,
@@ -377,18 +413,19 @@ final class CloudSyncService {
         _meta.lastSyncedFingerprint != fingerprint;
 
     // Reset metadata if session switched to a different user.
-    final session = _auth.currentSession;
-    if (session == null) {
+    final user = _auth.currentUser;
+    if (user == null) {
       if (isDirty && !_meta.hasPendingUpload) {
         await _saveMetadata(_meta.copyWith(hasPendingUpload: true));
       }
+      _status = CloudSyncState.signedOut;
       return const CloudSyncOutcome(type: CloudSyncOutcomeType.skipped);
     }
 
-    final userChanged = _meta.userId != null && _meta.userId != session.userId;
+    final userChanged = _meta.userId != null && _meta.userId != user.userId;
     if (userChanged) {
       await _saveMetadata(
-        CloudSyncMetadata(userId: session.userId, hasPendingUpload: isDirty),
+        CloudSyncMetadata(userId: user.userId, hasPendingUpload: isDirty),
       );
     }
 
@@ -428,7 +465,7 @@ final class CloudSyncService {
 
     try {
       final expectedRevision = userChanged ? null : _meta.lastSyncedRevision;
-      final record = _toRecord(userId: session.userId, state: state);
+      final record = _toRecord(userId: user.userId, state: state);
       final push = await _repository.pushSave(
         record: record,
         expectedRevision: expectedRevision,
@@ -438,7 +475,7 @@ final class CloudSyncService {
         case CloudPushStatus.success:
           final stored = push.record;
           await _markSynced(
-            userId: session.userId,
+            userId: user.userId,
             revision:
                 stored?.revision ??
                 (expectedRevision == null ? 0 : expectedRevision + 1),
@@ -449,7 +486,7 @@ final class CloudSyncService {
         case CloudPushStatus.conflict:
           var remote = push.record;
           if (remote == null) {
-            final fetch = await _repository.fetchSave(userId: session.userId);
+            final fetch = await _repository.fetchSave(userId: user.userId);
             if (!fetch.success) {
               await _recordFailure(
                 offline: fetch.isOffline,
@@ -490,7 +527,7 @@ final class CloudSyncService {
             remote: remoteState,
           );
           return await _applyConflictDecision(
-            userId: session.userId,
+            userId: user.userId,
             local: state,
             remoteRecord: remote,
             remoteState: remoteState,
@@ -541,22 +578,22 @@ final class CloudSyncService {
     required PendingSaveConflict conflict,
   }) async {
     await loadMetadata();
-    final session = _auth.currentSession;
-    if (session == null) {
+    final user = _auth.currentUser;
+    if (user == null) {
       return const CloudSyncOutcome(
         type: CloudSyncOutcomeType.error,
-        message: 'No active session.',
+        message: 'Sign in required.',
       );
     }
 
     _status = CloudSyncState.syncing;
     final push = await _repository.pushSave(
-      record: _toRecord(userId: session.userId, state: local),
+      record: _toRecord(userId: user.userId, state: local),
       expectedRevision: conflict.remoteRecord.revision,
     );
     if (push.status == CloudPushStatus.success) {
       await _markSynced(
-        userId: session.userId,
+        userId: user.userId,
         revision: push.record?.revision ?? conflict.remoteRecord.revision + 1,
         state: local,
       );
@@ -583,7 +620,7 @@ final class CloudSyncService {
     required bool currentLocalIsPro,
   }) async {
     await loadMetadata();
-    final session = _auth.currentSession;
+    final user = _auth.currentUser;
     final verifiedIsPro = await resolveVerifiedIsPro(
       currentLocalIsPro: currentLocalIsPro,
       fromCloud: true,
@@ -593,7 +630,7 @@ final class CloudSyncService {
       verifiedIsPro: verifiedIsPro,
     );
     await _markSynced(
-      userId: session?.userId ?? conflict.remoteRecord.userId,
+      userId: user?.userId ?? conflict.remoteRecord.userId,
       revision: conflict.remoteRecord.revision,
       state: applied,
     );

@@ -1,3 +1,5 @@
+import 'package:chai_tycoon/core/services/auth/auth_repository.dart';
+import 'package:chai_tycoon/core/services/auth/fake_auth_repository.dart';
 import 'package:chai_tycoon/core/constants/supabase_config.dart';
 import 'package:chai_tycoon/core/providers/clock_provider.dart';
 import 'package:chai_tycoon/core/providers/service_providers.dart';
@@ -204,14 +206,22 @@ void main() {
       expect(backedOff.status, ScoreSubmitStatus.rateLimited);
     });
 
-    test('GameController submits score right after performFranchise', () async {
+    test('GameController submits score right after performFranchise when signed in', () async {
       final clock = FakeClock(DateTime.utc(2026, 12, 27, 12, 0));
+      final auth = FakeAuthRepository(
+        initialUser: const AuthUser(
+          userId: 'user-1',
+          linkedProviders: {AuthIdentityProvider.google},
+        ),
+      );
+      addTearDown(auth.dispose);
       final repo = FakeLeaderboardRepository(clock: clock);
       final container = ProviderContainer(
         overrides: [
           clockProvider.overrideWithValue(clock),
           storageServiceProvider.overrideWithValue(MemoryStorageService()),
           supabaseConfiguredProvider.overrideWithValue(true),
+          authRepositoryProvider.overrideWithValue(auth),
           leaderboardRepositoryProvider.overrideWithValue(repo),
           initialGameStateProvider.overrideWithValue(
             GameState.initial(now: clock.now()).copyWith(

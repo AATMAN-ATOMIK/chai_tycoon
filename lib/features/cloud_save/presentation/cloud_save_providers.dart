@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/clock_provider.dart';
 import '../../../core/providers/service_providers.dart';
-import '../../../core/services/auth/auth_service.dart';
+import '../../../core/services/auth/auth_repository.dart';
 import '../data/cloud_save_repository.dart';
 import '../data/cloud_sync_service.dart';
 import '../data/fake_cloud_save_repository.dart';
@@ -17,7 +17,7 @@ final cloudSaveRepositoryProvider = Provider<CloudSaveRepository>(
 final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
   return CloudSyncService(
     storage: ref.watch(storageServiceProvider),
-    auth: ref.watch(authServiceProvider),
+    auth: ref.watch(authRepositoryProvider),
     repository: ref.watch(cloudSaveRepositoryProvider),
     purchases: ref.watch(purchaseServiceProvider),
     clock: ref.watch(clockProvider),
@@ -47,9 +47,14 @@ final class CloudSyncStatusNotifier extends Notifier<CloudSyncStatusSnapshot> {
   @override
   CloudSyncStatusSnapshot build() {
     final configured = ref.watch(supabaseConfiguredProvider);
-    return CloudSyncStatusSnapshot(
-      state: configured ? CloudSyncState.idle : CloudSyncState.notConfigured,
-    );
+    final user = ref.watch(authUserProvider).value;
+    if (!configured) {
+      return const CloudSyncStatusSnapshot(state: CloudSyncState.notConfigured);
+    }
+    if (user == null) {
+      return const CloudSyncStatusSnapshot(state: CloudSyncState.signedOut);
+    }
+    return const CloudSyncStatusSnapshot(state: CloudSyncState.idle);
   }
 
   void update(CloudSyncService service) {
@@ -80,9 +85,24 @@ final class PendingSaveConflictNotifier extends Notifier<PendingSaveConflict?> {
   }
 }
 
-/// Reactive stream of auth session changes seeded with the current session.
-final authSessionProvider = StreamProvider<AuthSessionInfo?>((ref) async* {
-  final auth = ref.watch(authServiceProvider);
-  yield auth.currentSession;
-  yield* auth.onSessionChanged;
+/// Reactive stream of signed-in non-anonymous user changes.
+final authUserProvider = StreamProvider<AuthUser?>((ref) async* {
+  final auth = ref.watch(authRepositoryProvider);
+  yield auth.currentUser;
+  yield* auth.currentUserStream;
 });
+
+/// Controls whether the non-blocking signed-out prompt has been dismissed
+/// for the current session.
+final signInPromptDismissedProvider =
+    NotifierProvider<SignInPromptDismissedNotifier, bool>(
+      SignInPromptDismissedNotifier.new,
+    );
+
+final class SignInPromptDismissedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void dismiss() => state = true;
+  void reset() => state = false;
+}
