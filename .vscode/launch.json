@@ -7,7 +7,10 @@
         {
             "name": "chai_tycoon",
             "request": "launch",
-            "type": "dart"
+            "type": "dart",
+            "args": [
+                "--dart-define-from-file=.env"
+            ]
         },
         {
             "name": "chai_tycoon (profile mode)",

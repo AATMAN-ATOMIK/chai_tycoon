@@ -47,9 +47,10 @@ Running without these defines starts the app in offline/local-only mode.
 
 ### 3. Apply database migrations
 
-Install the Supabase CLI, link your project, and push migrations from `supabase/migrations/`:
+Run the Supabase CLI commands below from the repository's outer `supabase/` directory. The CLI reads migrations from `supabase/supabase/migrations/` and Edge Functions from `supabase/supabase/functions/` relative to the repository root.
 
 ```bash
+cd supabase
 supabase link --project-ref YOUR_PROJECT_REF
 supabase db push
 ```
@@ -71,6 +72,8 @@ supabase functions deploy delete-account
 ## Leaderboard Setup & Privacy (Phase 2)
 
 ### 1. Deploy `submit-score`
+
+Run these commands from the outer `supabase/` directory.
 
 ```bash
 supabase db push
