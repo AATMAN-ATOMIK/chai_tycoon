@@ -274,7 +274,7 @@ void main() {
       },
     );
 
-    testWidgets('Settings shows dismissible sign-in prompt when signed out', (
+    testWidgets('Settings shows redesigned sign-in actions when signed out', (
       tester,
     ) async {
       final auth = FakeAuthRepository();
@@ -302,19 +302,19 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Sign in to back up progress and join the leaderboard'),
-        findsOneWidget,
-      );
-      expect(find.text('Sign in with Google'), findsOneWidget);
-      expect(find.text('Sign in with Discord'), findsOneWidget);
+      expect(find.text('SETTINGS'), findsOneWidget);
+      expect(find.text('LOCAL ONLY'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.text('Continue with Discord'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Dismiss'));
+      await tester.ensureVisible(find.text('Continue with Google'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Sign in to back up progress and join the leaderboard'),
-        findsNothing,
-      );
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Google · Linked'), findsOneWidget);
+      expect(find.text('Link Discord'), findsOneWidget);
+      expect(find.text('Sign Out'), findsOneWidget);
     });
   });
 

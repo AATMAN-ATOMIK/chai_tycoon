@@ -66,8 +66,8 @@ void main() {
       // Opening Settings from the HUD settings icon button.
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
-      expect(find.text('Settings'), findsOneWidget);
-      await tester.tap(find.text('Close'));
+      expect(find.text('SETTINGS'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
 
       // Switching to Upgrades tab and verifying Paper UI + purchasing.

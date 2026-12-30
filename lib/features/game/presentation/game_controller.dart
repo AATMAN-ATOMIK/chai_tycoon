@@ -11,6 +11,7 @@ import '../../cloud_save/data/cloud_sync_service.dart';
 import '../../cloud_save/presentation/cloud_save_providers.dart';
 import '../../leaderboard/domain/leaderboard_models.dart';
 import '../../leaderboard/presentation/leaderboard_providers.dart';
+import '../../settings/presentation/settings_controller.dart';
 import '../../upgrades/domain/upgrade_definition.dart';
 import '../data/game_save_repository.dart';
 import '../domain/game_engine.dart';
@@ -224,8 +225,13 @@ final class GameController extends Notifier<GameState> {
       baseTapCoins: _baseTapCoins,
       permanentMultiplier: _permanentMultiplier,
     );
-    unawaited(ref.read(audioServiceProvider).playTap());
-    unawaited(ref.read(hapticsServiceProvider).lightImpact());
+    final settings = ref.read(settingsControllerProvider);
+    if (settings.soundEnabled) {
+      unawaited(ref.read(audioServiceProvider).playTap());
+    }
+    if (settings.hapticsEnabled) {
+      unawaited(ref.read(hapticsServiceProvider).lightImpact());
+    }
   }
 
   bool buyUpgrade(String upgradeId, {BuyMode mode = BuyMode.x1}) {
@@ -234,8 +240,13 @@ final class GameController extends Notifier<GameState> {
 
     _recomputeDerivedRates(next);
     state = next;
-    unawaited(ref.read(audioServiceProvider).playUpgrade());
-    unawaited(ref.read(hapticsServiceProvider).mediumImpact());
+    final settings = ref.read(settingsControllerProvider);
+    if (settings.soundEnabled) {
+      unawaited(ref.read(audioServiceProvider).playUpgrade());
+    }
+    if (settings.hapticsEnabled) {
+      unawaited(ref.read(hapticsServiceProvider).mediumImpact());
+    }
     unawaited(
       ref.read(analyticsServiceProvider).logEvent('upgrade_bought', {
         'upgrade_id': upgradeId,
@@ -286,7 +297,9 @@ final class GameController extends Notifier<GameState> {
     if (identical(next, state)) return false;
 
     state = next;
-    unawaited(ref.read(audioServiceProvider).playCoin());
+    if (ref.read(settingsControllerProvider).soundEnabled) {
+      unawaited(ref.read(audioServiceProvider).playCoin());
+    }
     unawaited(
       ref.read(analyticsServiceProvider).logEvent('instant_cash_claimed'),
     );
@@ -353,7 +366,9 @@ final class GameController extends Notifier<GameState> {
         now: now,
         countsForPrestige: false,
       );
-      unawaited(ref.read(audioServiceProvider).playCoin());
+      if (ref.read(settingsControllerProvider).soundEnabled) {
+        unawaited(ref.read(audioServiceProvider).playCoin());
+      }
       unawaited(
         ref.read(analyticsServiceProvider).logEvent('offline_2x_claimed'),
       );
@@ -395,7 +410,9 @@ final class GameController extends Notifier<GameState> {
     if (identical(next, state)) return false;
 
     state = next;
-    unawaited(ref.read(audioServiceProvider).playCoin());
+    if (ref.read(settingsControllerProvider).soundEnabled) {
+      unawaited(ref.read(audioServiceProvider).playCoin());
+    }
     return true;
   }
 

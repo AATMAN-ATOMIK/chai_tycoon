@@ -25,6 +25,8 @@ import '../features/game/domain/game_state.dart';
 import '../features/game/domain/offline_calculator.dart';
 import '../features/game/presentation/game_controller.dart';
 import '../features/game/presentation/game_providers.dart';
+import '../features/settings/data/settings_repository.dart';
+import '../features/settings/presentation/settings_controller.dart';
 import 'app.dart';
 
 /// Initializes storage, optionally connects Supabase (never blocking offline
@@ -76,6 +78,7 @@ Future<void> bootstrap() async {
 
   final saveRepo = GameSaveRepository(storage);
   final loaded = await saveRepo.load(fallbackNow: now);
+  final initialSettings = await SettingsRepository(storage).load();
 
   GameState initialState = loaded ?? GameState.initial(now: now);
   OfflineEarningsResult? offlineResult;
@@ -101,6 +104,7 @@ Future<void> bootstrap() async {
 
   final overrides = <Override>[
     storageServiceProvider.overrideWithValue(storage),
+    initialSettingsProvider.overrideWithValue(initialSettings),
     initialGameStateProvider.overrideWithValue(initialState),
     initialOfflineEarningsProvider.overrideWithValue(
       offlineResult != null && offlineResult.shouldShowDialog

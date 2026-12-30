@@ -21,4 +21,26 @@ final class SettingsState {
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'soundEnabled': soundEnabled,
+      'hapticsEnabled': hapticsEnabled,
+      'notificationsEnabled': notificationsEnabled,
+    };
+  }
+
+  factory SettingsState.fromJson(Map<String, dynamic> json) {
+    return SettingsState(
+      soundEnabled: json['soundEnabled'] is bool
+          ? json['soundEnabled'] as bool
+          : true,
+      hapticsEnabled: json['hapticsEnabled'] is bool
+          ? json['hapticsEnabled'] as bool
+          : true,
+      notificationsEnabled: json['notificationsEnabled'] is bool
+          ? json['notificationsEnabled'] as bool
+          : true,
+    );
+  }
 }
